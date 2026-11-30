@@ -1,0 +1,1 @@
+Line 6: 'ascharacter' needs a code point to read a character from, but it was given some text. I caught this before the program ran, so nothing ran.

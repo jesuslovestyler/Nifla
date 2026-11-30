@@ -1,0 +1,11 @@
+65
+945
+29483
+α
+猫
+128591
+Caught: 'codepoint' reads the code point of one character, but it was given 2 characters. Give it one character, like codepoint("α").
+Caught: 'codepoint' needs one character to read the code point of, but the text is empty — there is no character in it.
+Caught: The character 'é' is written with 2 code points, so 'codepoint' has no single code point to give for it.
+Caught: No character stands at the code point 55296. Code points run from 0 to 1114111, and the numbers from 55296 to 57343 never stand alone as characters.
+Caught: 'ascharacter' reads a character from a whole number — code points are counted in whole numbers — but it was given 3.5.

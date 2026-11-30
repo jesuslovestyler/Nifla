@@ -327,6 +327,8 @@ let builtinTools: [String: BuiltinDef] = [
     "bitor": BuiltinDef(params: ["first", "second"], example: "bitor(12, 10)"),
     "bitxor": BuiltinDef(params: ["first", "second"], example: "bitxor(12, 10)"),
     "astext": BuiltinDef(params: ["bytes"], example: "astext(block)"),
+    "codepoint": BuiltinDef(params: ["character"], example: "codepoint(\"α\")"),
+    "ascharacter": BuiltinDef(params: ["point"], example: "ascharacter(945)"),
     "wholediv": BuiltinDef(params: ["first", "second"], example: "wholediv(17, 5)"),
     "leftover": BuiltinDef(params: ["first", "second"], example: "leftover(17, 5)"),
     "rounddown": BuiltinDef(params: ["value"], example: "rounddown(3.5)"),
@@ -1290,6 +1292,52 @@ final class Machine {
                 throw NiflaError(line: line, message: "'astext' needs a block of bytes to read as text, but it was given \(args[0].described).")
             }
             return .text(String(decoding: block.data, as: UTF8.self))
+
+        case "codepoint":
+            // Stone 62: a character's code point — the
+            // word whose absence the front's boundary
+            // list records, asked for at last. The text
+            // must hold exactly one character, counted
+            // as 'length' counts, and that character
+            // must stand on one code point; a character
+            // written with more than one (a letter and
+            // its accent standing on separate points) is
+            // refused plainly rather than answered with
+            // only the first of its points.
+            guard case .text(let text) = args[0] else {
+                throw NiflaError(line: line, message: "'codepoint' needs one character to read the code point of, but it was given \(args[0].described).")
+            }
+            let chars = Array(text)
+            guard chars.count == 1 else {
+                if chars.isEmpty {
+                    throw NiflaError(line: line, message: "'codepoint' needs one character to read the code point of, but the text is empty — there is no character in it.")
+                }
+                throw NiflaError(line: line, message: "'codepoint' reads the code point of one character, but it was given \(chars.count) characters. Give it one character, like codepoint(\"α\").")
+            }
+            let scalars = Array(chars[0].unicodeScalars)
+            guard scalars.count == 1 else {
+                throw NiflaError(line: line, message: "The character '\(text)' is written with \(scalars.count) code points, so 'codepoint' has no single code point to give for it.")
+            }
+            return .number(Double(scalars[0].value))
+
+        case "ascharacter":
+            // Stone 62: the way back — the character
+            // standing at a code point. The number must
+            // be whole, and it must name a point where a
+            // character can stand: from 0 to 1114111,
+            // with the surrogate stretch (55296 to
+            // 57343) left out, for those numbers never
+            // stand alone as characters.
+            guard case .number(let number) = args[0] else {
+                throw NiflaError(line: line, message: "'ascharacter' needs a number — a code point — to read a character from, but it was given \(args[0].described).")
+            }
+            if number != number.rounded() {
+                throw NiflaError(line: line, message: "'ascharacter' reads a character from a whole number — code points are counted in whole numbers — but it was given \(formatNumber(number)).")
+            }
+            if number < 0 || number > 1114111 || (number >= 55296 && number <= 57343) {
+                throw NiflaError(line: line, message: "No character stands at the code point \(formatNumber(number)). Code points run from 0 to 1114111, and the numbers from 55296 to 57343 never stand alone as characters.")
+            }
+            return .text(String(Character(Unicode.Scalar(UInt32(number))!)))
 
         case "wholediv":
             // Stone 30: dividing into whole numbers —

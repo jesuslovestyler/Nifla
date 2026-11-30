@@ -5569,6 +5569,71 @@ the Swift it was ported from, and the compiler
 compiles itself. Swift retires to the frozen
 seed, kept for honesty.
 
+## Stone 62 — the code-point words: `codepoint` and `ascharacter`
+
+The first stone past the bootstrap, and the first
+against the boundary list. Until this stone no
+Nifla word could ask a character for its code
+point — its number in the one table the world's
+writing stands in — so which characters count as
+letters could not even be said in the language.
+Two words close that gap on the hosted roads:
+
+- `codepoint(character)` takes text holding
+  exactly one character and gives its code point:
+  `codepoint("α")` is 945, `codepoint("猫")` is
+  29483. The character must stand on one code
+  point; a character written with more than one
+  (a letter and its accent standing apart) is
+  refused plainly rather than answered with only
+  its first point, and empty or longer text is
+  refused the same way.
+- `ascharacter(point)` walks back: it takes a
+  whole number from 0 to 1114111 and gives the
+  one-character text standing there. A fraction,
+  a number outside the table, and the stretch
+  from 55296 to 57343 — which never stands alone
+  as characters — are refused.
+
+Every refusal is a problem `attempt` can catch,
+and the wording is one wording at every door.
+The checker knows both words and stops a wrong
+kind before anything runs.
+
+The footprint mirrors `asnumber`'s debut at
+Stone 26: the seed's checker and interpreter,
+the compiled road's runtime, the web
+interpreter, the self-hosted interpreter (which
+kind-guards, then delegates to the host word and
+re-says its failure with the guest's line, as it
+does for `asnumber`), and the front's tables —
+its checker rules, its word list, and its bare
+validator's name list. Bare metal refuses both
+words for now with the standing refusal, proved
+by a new barevalid fixture the two validators
+refuse identically; their bare debut is a later
+stone, as `asnumber`'s was Stone 39.
+
+The proof is the whole cascade on the final
+tree: the example suites 61/61 with the new
+`codepoint` example among them; the checker
+corpus 47/47 with two new wrong-kind examples;
+the check gate byte-identical across every
+corpus (primer 59/59, tutorial 86/86, fixtures
+104/104) and its generated sweep; the front,
+compile and check sweeps agreeing byte for byte
+(300 programs, 250 numbers, 200 texts); the web
+corpus byte for byte; the bare roads and the
+bare translators byte-identical in both
+pictures; the feather proofs; and the bootstrap
+re-proven with the words inside the language —
+the seed's text, the first self-compile and the
+second are one text byte for byte, across 548
+fixture runs. BOUNDARY.txt stands unchanged:
+its five fixtures still diverge, by design. The
+words had to exist before the front could speak
+them; that is a later stone's work.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

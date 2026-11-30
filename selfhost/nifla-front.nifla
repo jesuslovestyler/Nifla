@@ -2849,6 +2849,12 @@ make chkBuiltinRule(name) {
     if name == "astext" {
         result = chkRule("text", [chkNeed(["bytes"], "a block of bytes to read as text")])
     }
+    if name == "codepoint" {
+        result = chkRule("number", [chkNeed(["text"], "one character to read the code point of")])
+    }
+    if name == "ascharacter" {
+        result = chkRule("text", [chkNeed(["number"], "a code point to read a character from")])
+    }
     if name == "wholediv" {
         result = chkRule("number", [chkNeed(["number"], "a whole number to divide"), chkNeed(["number"], "a whole number to divide by")])
     }
@@ -2943,6 +2949,12 @@ make chkBuiltinDef(name) {
     }
     if name == "astext" {
         result = { found: true, params: ["bytes"], example: "astext(block)" }
+    }
+    if name == "codepoint" {
+        result = { found: true, params: ["character"], example: "codepoint(\"α\")" }
+    }
+    if name == "ascharacter" {
+        result = { found: true, params: ["point"], example: "ascharacter(945)" }
     }
     if name == "wholediv" {
         result = { found: true, params: ["first", "second"], example: "wholediv(17, 5)" }
@@ -5460,7 +5472,7 @@ let gBvGuestDoor = bvBuildGuestDoor()
 // in src/Interpreter.swift. The validator needs only
 // membership: a name in this list that it does not
 // know by name is refused with its one long message.
-let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
+let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
 
 // BareValidator.kindPhrase.
 make bvKindPhrase(kind) {

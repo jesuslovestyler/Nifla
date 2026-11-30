@@ -1,0 +1,5 @@
+// Stone 62 fixture: 'codepoint' on bare metal —
+// the word is not part of bare metal yet; its
+// bare debut waits for its own stone, as
+// 'asnumber' waited for Stone 39.
+say codepoint("A")

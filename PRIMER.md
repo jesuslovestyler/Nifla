@@ -714,6 +714,50 @@ block[2] = 105
 say astext(block)
 ```
 
+### `codepoint` and `ascharacter` — a character's number, and the character at a number
+
+Every character stands at a number in the one
+table the world's writing is kept in — its code
+point. `codepoint(character)` gives that number
+for one character; `ascharacter(point)` walks
+back, giving the character standing at a number:
+
+```nifla
+say codepoint("A")
+say codepoint("α")
+say ascharacter(945)
+say codepoint(ascharacter(29483))
+```
+
+```expected
+65
+945
+α
+29483
+```
+
+`codepoint` takes text holding exactly one
+character — no more, no fewer — and that
+character must stand on one code point. A few
+characters are written with more than one point:
+a letter and its accent can stand on separate
+points and still read as one character. Such a
+character is refused plainly, rather than
+answered with only the first of its points.
+`ascharacter` takes a whole number from 0 to
+1114111; the numbers from 55296 to 57343 never
+stand alone as characters, and they are refused
+too, as is any number outside the table. Each
+refusal is a problem `attempt` can catch.
+
+(Stone 62. Until this stone no word could ask a
+character for its point — the gap the front's
+boundary list records: without it, which
+characters count as letters cannot even be said
+in the language. The words stand at every hosted
+door; on bare metal they are refused for now, as
+`asnumber` was until its own stone.)
+
 ### `asnumber` — a number out of text
 
 `asnumber(text)` reads a number out of some text — the

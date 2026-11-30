@@ -1115,6 +1115,8 @@ const BUILTIN_TOOLS = {
   bitor: { params: ['first', 'second'], example: 'bitor(12, 10)' },
   bitxor: { params: ['first', 'second'], example: 'bitxor(12, 10)' },
   astext: { params: ['bytes'], example: 'astext(block)' },
+  codepoint: { params: ['character'], example: 'codepoint("α")' },
+  ascharacter: { params: ['point'], example: 'ascharacter(945)' },
   wholediv: { params: ['first', 'second'], example: 'wholediv(17, 5)' },
   leftover: { params: ['first', 'second'], example: 'leftover(17, 5)' },
   rounddown: { params: ['value'], example: 'rounddown(3.5)' },
@@ -1414,6 +1416,8 @@ const BUILTIN_RULES = {
   bitor: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to work on' }, { kinds: ['number'], need: 'a whole number to work on' }] },
   bitxor: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to work on' }, { kinds: ['number'], need: 'a whole number to work on' }] },
   astext: { result: 'text', needs: [{ kinds: ['bytes'], need: 'a block of bytes to read as text' }] },
+  codepoint: { result: 'number', needs: [{ kinds: ['text'], need: 'one character to read the code point of' }] },
+  ascharacter: { result: 'text', needs: [{ kinds: ['number'], need: 'a code point to read a character from' }] },
   wholediv: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to divide' }, { kinds: ['number'], need: 'a whole number to divide by' }] },
   leftover: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to divide' }, { kinds: ['number'], need: 'a whole number to divide by' }] },
   rounddown: { result: 'number', needs: [{ kinds: ['number'], need: 'a number to round' }] },
@@ -3641,6 +3645,55 @@ class Interpreter {
           throw new NiflaError(line, "'astext' needs a block of bytes to read as text, but it was given " + describedOf(args[0]) + '.');
         }
         return utf8Decode(args[0].data);
+      }
+
+      case 'codepoint': {
+        // Stone 62: a character's code point — the
+        // word whose absence the front's boundary
+        // list records, asked for at last. The text
+        // must hold exactly one character, counted
+        // as 'length' counts, and that character
+        // must stand on one code point; a character
+        // written with more than one (a letter and
+        // its accent standing on separate points) is
+        // refused plainly rather than answered with
+        // only the first of its points.
+        if (typeof args[0] !== 'string') {
+          throw new NiflaError(line, "'codepoint' needs one character to read the code point of, but it was given " + describedOf(args[0]) + '.');
+        }
+        const chars = graphemes(args[0]);
+        if (chars.length !== 1) {
+          if (chars.length === 0) {
+            throw new NiflaError(line, "'codepoint' needs one character to read the code point of, but the text is empty — there is no character in it.");
+          }
+          throw new NiflaError(line, "'codepoint' reads the code point of one character, but it was given " + chars.length + " characters. Give it one character, like codepoint(\"α\").");
+        }
+        const scalars = [...chars[0]];
+        if (scalars.length !== 1) {
+          throw new NiflaError(line, "The character '" + args[0] + "' is written with " + scalars.length + " code points, so 'codepoint' has no single code point to give for it.");
+        }
+        return chars[0].codePointAt(0);
+      }
+
+      case 'ascharacter': {
+        // Stone 62: the way back — the character
+        // standing at a code point. The number must
+        // be whole, and it must name a point where a
+        // character can stand: from 0 to 1114111,
+        // with the surrogate stretch (55296 to
+        // 57343) left out, for those numbers never
+        // stand alone as characters.
+        if (typeof args[0] !== 'number') {
+          throw new NiflaError(line, "'ascharacter' needs a number — a code point — to read a character from, but it was given " + describedOf(args[0]) + '.');
+        }
+        const number = args[0];
+        if (number !== Math.round(number)) {
+          throw new NiflaError(line, "'ascharacter' reads a character from a whole number — code points are counted in whole numbers — but it was given " + formatNumber(number) + '.');
+        }
+        if (number < 0 || number > 1114111 || (number >= 55296 && number <= 57343)) {
+          throw new NiflaError(line, "No character stands at the code point " + formatNumber(number) + ". Code points run from 0 to 1114111, and the numbers from 55296 to 57343 never stand alone as characters.");
+        }
+        return String.fromCodePoint(number);
       }
 
       case 'wholediv': {

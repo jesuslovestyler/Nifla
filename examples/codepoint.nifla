@@ -1,0 +1,42 @@
+// Stone 62: 'codepoint' gives a character's code
+// point — its number in the table every character
+// stands in — and 'ascharacter' gives the character
+// standing at a code point. Until this stone no
+// word could ask a character for its point: the
+// gap the front's boundary list records, closed.
+// Text holding anything but one character, a
+// character written with more than one point, and
+// a number where no character stands are problems,
+// and 'attempt' can catch them.
+say codepoint("A")
+say codepoint("α")
+say codepoint("猫")
+say ascharacter(945)
+say ascharacter(29483)
+say codepoint(ascharacter(128591))
+attempt {
+    say codepoint("ab")
+} if it fails {
+    say "Caught: " + problem
+}
+attempt {
+    say codepoint("")
+} if it fails {
+    say "Caught: " + problem
+}
+let e = "e" + ascharacter(769)
+attempt {
+    say codepoint(e)
+} if it fails {
+    say "Caught: " + problem
+}
+attempt {
+    say ascharacter(55296)
+} if it fails {
+    say "Caught: " + problem
+}
+attempt {
+    say ascharacter(3.5)
+} if it fails {
+    say "Caught: " + problem
+}

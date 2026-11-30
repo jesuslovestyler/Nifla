@@ -1,0 +1,6 @@
+// A checker example: 'codepoint' reads the code
+// point of one character — and this hands it a
+// number, plain to see from the 'let' line. The
+// checker stops it first.
+let point = 945
+say codepoint(point)

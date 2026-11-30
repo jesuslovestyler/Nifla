@@ -755,8 +755,25 @@ character for its point — the gap the front's
 boundary list records: without it, which
 characters count as letters cannot even be said
 in the language. The words stand at every hosted
-door; on bare metal they are refused for now, as
-`asnumber` was until its own stone.)
+door; on bare metal they waited for their own
+stone, as `asnumber` did.)
+
+(Stone 63. The words stand on bare metal too,
+with the same reckoning: the text must hold
+exactly one character standing on one code
+point, and the number must name a point where a
+character stands. Where the hosted doors answer
+a text with no single point, or a number with
+no character, with a problem `attempt` can
+catch, bare metal has no way to hand the refusal
+back — so the machine stops, its standing way
+of refusing, the family of `asnumber` reading a
+text that is not a number.)
+
+```nifla-bare
+say codepoint("α")
+say ascharacter(29483)
+```
 
 ### `asnumber` — a number out of text
 

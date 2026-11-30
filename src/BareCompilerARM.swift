@@ -206,6 +206,8 @@ struct BareTranslatorARM {
             if name == "wholediv" { return .number }
             if name == "asnumber" { return .number }
             if name == "astext" { return .text }
+            if name == "codepoint" { return .number }
+            if name == "ascharacter" { return .text }
             if name == "makebytes" { return .bytes }
             if bareOnlyTools[name] != nil { return .number }
             if guestDeskTools[name] != nil || guestDoorTools[name] != nil { return .number }
@@ -907,6 +909,230 @@ struct BareTranslatorARM {
         out.append("__at_done:")
         out.append("    mov x0, x11")
         out.append("    sub x1, x12, x11")
+        out.append("    ldp x29, x30, [sp], #16")
+        out.append("    ret")
+        out.append("")
+        // codepoint: the code point of one character
+        // (Stone 63). The text is in x0 (its address)
+        // and x1 (its count); the code point comes
+        // back in x0. The text must hold exactly one
+        // character standing on one code point — which
+        // is to say exactly one character's whole UTF-8
+        // writing and nothing else. An empty text, a
+        // longer text, a character written with more
+        // than one code point (a letter and its accent
+        // standing apart), or a run of bytes that is
+        // no character at all stops the machine: the
+        // hosted doors answer those with a problem
+        // 'attempt' can catch, but bare metal has no
+        // way to hand the refusal back, and stopping
+        // is its way of refusing. The walk is the
+        // astext walk's first step, held to the strict
+        // ranges — no overlong writing, no surrogate
+        // stretch, nothing past U+10FFFF — and where
+        // astext reads on past a character, this
+        // reader folds the one character's bytes into
+        // its number and requires the text to end
+        // exactly there.
+        out.append("__nifla_codepoint:")
+        out.append("    mov x9, x0")
+        out.append("    mov x10, x1")
+        out.append("    cbz x10, __halt_trap")
+        out.append("    ldrb w11, [x9]")
+        out.append("    cmp w11, #0x80")
+        out.append("    b.lo __cp_single")
+        out.append("    cmp w11, #0xC2")
+        out.append("    b.lo __halt_trap")
+        out.append("    cmp w11, #0xE0")
+        out.append("    b.lo __cp_2byte")
+        out.append("    b.eq __cp_e0")
+        out.append("    cmp w11, #0xED")
+        out.append("    b.lo __cp_3byte")
+        out.append("    b.eq __cp_ed")
+        out.append("    cmp w11, #0xF0")
+        out.append("    b.lo __cp_3byte")
+        out.append("    b.eq __cp_f0")
+        out.append("    cmp w11, #0xF4")
+        out.append("    b.lo __cp_4byte")
+        out.append("    b.eq __cp_f4")
+        out.append("    b __halt_trap")
+        out.append("__cp_2byte:")
+        out.append("    mov x12, #2")
+        out.append("    mov x13, #0x80")
+        out.append("    mov x14, #0xBF")
+        out.append("    mov x15, #0x1F")
+        out.append("    b __cp_seq")
+        out.append("__cp_e0:")
+        out.append("    mov x12, #3")
+        out.append("    mov x13, #0xA0")
+        out.append("    mov x14, #0xBF")
+        out.append("    mov x15, #0x0F")
+        out.append("    b __cp_seq")
+        out.append("__cp_3byte:")
+        out.append("    mov x12, #3")
+        out.append("    mov x13, #0x80")
+        out.append("    mov x14, #0xBF")
+        out.append("    mov x15, #0x0F")
+        out.append("    b __cp_seq")
+        out.append("__cp_ed:")
+        out.append("    mov x12, #3")
+        out.append("    mov x13, #0x80")
+        out.append("    mov x14, #0x9F")
+        out.append("    mov x15, #0x0F")
+        out.append("    b __cp_seq")
+        out.append("__cp_f0:")
+        out.append("    mov x12, #4")
+        out.append("    mov x13, #0x90")
+        out.append("    mov x14, #0xBF")
+        out.append("    mov x15, #0x07")
+        out.append("    b __cp_seq")
+        out.append("__cp_4byte:")
+        out.append("    mov x12, #4")
+        out.append("    mov x13, #0x80")
+        out.append("    mov x14, #0xBF")
+        out.append("    mov x15, #0x07")
+        out.append("    b __cp_seq")
+        out.append("__cp_f4:")
+        out.append("    mov x12, #4")
+        out.append("    mov x13, #0x80")
+        out.append("    mov x14, #0x8F")
+        out.append("    mov x15, #0x07")
+        out.append("    b __cp_seq")
+        out.append("__cp_seq:")
+        out.append("    cmp x10, x12")
+        out.append("    b.ne __halt_trap")
+        out.append("    and x11, x11, x15")
+        out.append("    mov x16, #1")
+        out.append("__cp_fold:")
+        out.append("    cmp x16, x12")
+        out.append("    b.eq __cp_done")
+        out.append("    ldrb w17, [x9, x16]")
+        out.append("    cmp x16, #1")
+        out.append("    b.eq __cp_first")
+        out.append("    cmp w17, #0x80")
+        out.append("    b.lo __halt_trap")
+        out.append("    cmp w17, #0xBF")
+        out.append("    b.hi __halt_trap")
+        out.append("    b __cp_take")
+        out.append("__cp_first:")
+        out.append("    cmp w17, w13")
+        out.append("    b.lo __halt_trap")
+        out.append("    cmp w17, w14")
+        out.append("    b.hi __halt_trap")
+        out.append("__cp_take:")
+        out.append("    lsl x11, x11, #6")
+        out.append("    and x17, x17, #0x3F")
+        out.append("    orr x11, x11, x17")
+        out.append("    add x16, x16, #1")
+        out.append("    b __cp_fold")
+        out.append("__cp_done:")
+        out.append("    mov x0, x11")
+        out.append("    ret")
+        out.append("__cp_single:")
+        out.append("    cmp x10, #1")
+        out.append("    b.ne __halt_trap")
+        out.append("    mov x0, x11")
+        out.append("    ret")
+        out.append("")
+        // ascharacter: the character at a code point
+        // (Stone 63). The number is in x0; the
+        // character comes back as text in x0 and x1,
+        // written as UTF-8 into a fresh block from
+        // the allocator (four bytes is room enough —
+        // no character's writing is longer). A number
+        // where no character stands — below zero,
+        // past 1114111, or in the stretch set apart
+        // (55296 to 57343), whose numbers never stand
+        // alone as characters — stops the machine:
+        // the hosted doors answer it with a problem
+        // 'attempt' can catch, but bare metal has no
+        // way to hand the refusal back, and stopping
+        // is its way of refusing.
+        out.append("__nifla_ascharacter:")
+        out.append("    stp x29, x30, [sp, #-16]!")
+        out.append("    mov x29, sp")
+        out.append("    str x0, [sp, #-16]!")
+        out.append("    cmp x0, #0")
+        out.append("    b.lt __halt_trap")
+        out.append("    ldr x9, =1114111")
+        out.append("    cmp x0, x9")
+        out.append("    b.hi __halt_trap")
+        out.append("    ldr x9, =55296")
+        out.append("    cmp x0, x9")
+        out.append("    b.lo 1f")
+        out.append("    ldr x9, =57343")
+        out.append("    cmp x0, x9")
+        out.append("    b.ls __halt_trap")
+        out.append("1:  mov x0, #1")
+        out.append("    ldr x10, [sp]")
+        out.append("    cmp x10, #0x80")
+        out.append("    b.lo 2f")
+        out.append("    mov x0, #2")
+        out.append("    cmp x10, #0x800")
+        out.append("    b.lo 2f")
+        out.append("    mov x0, #3")
+        out.append("    ldr x9, =65536")
+        out.append("    cmp x10, x9")
+        out.append("    b.lo 2f")
+        out.append("    mov x0, #4")
+        out.append("2:  bl __nifla_alloc")
+        out.append("    ldr x10, [sp], #16")
+        out.append("    mov x11, x0")
+        out.append("    cmp x10, #0x80")
+        out.append("    b.lo __ac_w1")
+        out.append("    cmp x10, #0x800")
+        out.append("    b.lo __ac_w2")
+        out.append("    ldr x9, =65536")
+        out.append("    cmp x10, x9")
+        out.append("    b.lo __ac_w3")
+        out.append("    lsr x12, x10, #18")
+        out.append("    orr x12, x12, #0xF0")
+        out.append("    strb w12, [x11]")
+        out.append("    lsr x12, x10, #12")
+        out.append("    and x12, x12, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #1]")
+        out.append("    lsr x12, x10, #6")
+        out.append("    and x12, x12, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #2]")
+        out.append("    and x12, x10, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #3]")
+        out.append("    mov x0, x11")
+        out.append("    mov x1, #4")
+        out.append("    ldp x29, x30, [sp], #16")
+        out.append("    ret")
+        out.append("__ac_w3:")
+        out.append("    lsr x12, x10, #12")
+        out.append("    orr x12, x12, #0xE0")
+        out.append("    strb w12, [x11]")
+        out.append("    lsr x12, x10, #6")
+        out.append("    and x12, x12, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #1]")
+        out.append("    and x12, x10, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #2]")
+        out.append("    mov x0, x11")
+        out.append("    mov x1, #3")
+        out.append("    ldp x29, x30, [sp], #16")
+        out.append("    ret")
+        out.append("__ac_w2:")
+        out.append("    lsr x12, x10, #6")
+        out.append("    orr x12, x12, #0xC0")
+        out.append("    strb w12, [x11]")
+        out.append("    and x12, x10, #0x3F")
+        out.append("    orr x12, x12, #0x80")
+        out.append("    strb w12, [x11, #1]")
+        out.append("    mov x0, x11")
+        out.append("    mov x1, #2")
+        out.append("    ldp x29, x30, [sp], #16")
+        out.append("    ret")
+        out.append("__ac_w1:")
+        out.append("    strb w10, [x11]")
+        out.append("    mov x0, x11")
+        out.append("    mov x1, #1")
         out.append("    ldp x29, x30, [sp], #16")
         out.append("    ret")
         out.append("")
@@ -1664,6 +1890,27 @@ struct BareTranslatorARM {
             // bytes that is not a letter.
             emitExpr(args[0])
             emit("    bl __nifla_astext")
+            return
+        }
+        if name == "codepoint" {
+            // Stone 63: the text is already in x0/x1;
+            // the runtime's reader walks its bytes and
+            // answers the one character's code point in
+            // x0 — or stops the machine when the text
+            // is not exactly one character standing on
+            // one code point.
+            emitExpr(args[0])
+            emit("    bl __nifla_codepoint")
+            return
+        }
+        if name == "ascharacter" {
+            // Stone 63: the number is already in x0;
+            // the runtime's writer answers the character
+            // standing at that code point as a fresh
+            // piece of text in x0/x1 — or stops the
+            // machine when no character stands there.
+            emitExpr(args[0])
+            emit("    bl __nifla_ascharacter")
             return
         }
         if name == "makebytes" {

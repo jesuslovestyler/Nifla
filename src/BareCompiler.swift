@@ -649,8 +649,50 @@ final class BareValidator {
                 }
                 return .text
             }
+            if name == "codepoint" {
+                // Stone 63: the code point of one character
+                // came to bare metal — the front's boundary
+                // list had named this word's absence as the
+                // reason its lexer could not read the
+                // world's letters, and the hosted doors
+                // gained it at Stone 62. The text must hold
+                // exactly one character standing on one
+                // code point; anything else stops the
+                // machine, there being no way to hand the
+                // refusal back.
+                guard args.count == 1 else {
+                    throw NiflaError(line: line, message: "'codepoint' takes 1 value (character), but it was given \(args.count).")
+                }
+                let kind = try kindOf(args[0])
+                if kind == .unknown, case .variable(let varName, _) = args[0] {
+                    try pin(varName, to: .text, line: line)
+                } else if kind != .text && kind != .unknown {
+                    throw NiflaError(line: line, message: "'codepoint' reads the code point of one character — the number the character stands at, like 945 for 'α' — but here it was given \(kindPhrase(kind)).")
+                }
+                return .number
+            }
+            if name == "ascharacter" {
+                // Stone 63: the character at a code point
+                // came to bare metal with its pair — the
+                // way back. The number must name a point
+                // where a character can stand: whole (as
+                // every bare number is), from 0 to
+                // 1114111, the surrogate stretch left out;
+                // a number where no character stands stops
+                // the machine.
+                guard args.count == 1 else {
+                    throw NiflaError(line: line, message: "'ascharacter' takes 1 value (point), but it was given \(args.count).")
+                }
+                let kind = try kindOf(args[0])
+                if kind == .unknown, case .variable(let varName, _) = args[0] {
+                    try pin(varName, to: .number, line: line)
+                } else if kind != .number && kind != .unknown {
+                    throw NiflaError(line: line, message: "'ascharacter' reads a character from a number — a code point, like 945 for 'α' — but here it was given \(kindPhrase(kind)).")
+                }
+                return .text
+            }
             guard name == "length" else {
-                throw NiflaError(line: line, message: "The tool '\(name)' isn't part of bare metal yet — there are no files there, and no lists or objects for it to work on. Bare metal keeps 'length', for measuring text and blocks of bytes, 'absolute', for a number's size, 'smallest' and 'largest', for choosing between two numbers, the bit words 'bitand', 'bitor' and 'bitxor', 'leftover', for what a dividing leaves, 'wholediv', for dividing into whole numbers, 'asnumber', for reading a number out of text, and 'astext', for reading text out of a block of bytes.")
+                throw NiflaError(line: line, message: "The tool '\(name)' isn't part of bare metal yet — there are no files there, and no lists or objects for it to work on. Bare metal keeps 'length', for measuring text and blocks of bytes, 'absolute', for a number's size, 'smallest' and 'largest', for choosing between two numbers, the bit words 'bitand', 'bitor' and 'bitxor', 'leftover', for what a dividing leaves, 'wholediv', for dividing into whole numbers, 'asnumber', for reading a number out of text, 'astext', for reading text out of a block of bytes, 'codepoint', for the code point of one character, and 'ascharacter', for the character at a code point.")
             }
             guard args.count == 1 else {
                 throw NiflaError(line: line, message: "'length' takes 1 value (value), but it was given \(args.count).")
@@ -920,6 +962,8 @@ struct BareTranslator {
             if name == "wholediv" { return .number }
             if name == "asnumber" { return .number }
             if name == "astext" { return .text }
+            if name == "codepoint" { return .number }
+            if name == "ascharacter" { return .text }
             if name == "makebytes" { return .bytes }
             if bareOnlyTools[name] != nil { return .number }
             if guestDeskTools[name] != nil || guestDoorTools[name] != nil { return .number }
@@ -1537,6 +1581,236 @@ struct BareTranslator {
         out.append("    sub rdx, r13")
         out.append("    pop r13")
         out.append("    pop r12")
+        out.append("    pop rbx")
+        out.append("    ret")
+        out.append("")
+        out.append("// Stone 63: the code point of one character.")
+        out.append("// The text is in rax (its address) and rdx (its")
+        out.append("// count); the code point comes back in rax.")
+        out.append("// The text must hold exactly one character")
+        out.append("// standing on one code point — which is to say")
+        out.append("// exactly one character's whole UTF-8 writing")
+        out.append("// and nothing else. An empty text, a longer")
+        out.append("// text, a character written with more than one")
+        out.append("// code point (a letter and its accent standing")
+        out.append("// apart), or a run of bytes that is no")
+        out.append("// character at all stops the machine: the")
+        out.append("// hosted doors answer those with a problem")
+        out.append("// 'attempt' can catch, but bare metal has no")
+        out.append("// way to hand the refusal back, and stopping")
+        out.append("// is its way of refusing. The walk is the")
+        out.append("// astext walk's first step, held to the strict")
+        out.append("// ranges — no overlong writing, no surrogate")
+        out.append("// stretch, nothing past U+10FFFF — and where")
+        out.append("// astext reads on past a character, this")
+        out.append("// reader folds the one character's bytes into")
+        out.append("// its number and requires the text to end")
+        out.append("// exactly there.")
+        out.append("__nifla_codepoint:")
+        out.append("    mov rsi, rax")
+        out.append("    mov rcx, rdx")
+        out.append("    test rcx, rcx")
+        out.append("    je __halt_trap")
+        out.append("    movzx eax, byte ptr [rsi]")
+        out.append("    cmp eax, 0x80")
+        out.append("    jb __cp_single")
+        out.append("    cmp eax, 0xC2")
+        out.append("    jb __halt_trap")
+        out.append("    cmp eax, 0xE0")
+        out.append("    jb __cp_2byte")
+        out.append("    je __cp_e0")
+        out.append("    cmp eax, 0xED")
+        out.append("    jb __cp_3byte")
+        out.append("    je __cp_ed")
+        out.append("    cmp eax, 0xF0")
+        out.append("    jb __cp_3byte")
+        out.append("    je __cp_f0")
+        out.append("    cmp eax, 0xF4")
+        out.append("    jb __cp_4byte")
+        out.append("    je __cp_f4")
+        out.append("    jmp __halt_trap")
+        out.append("__cp_2byte:")
+        out.append("    mov r8, 2")
+        out.append("    mov r9, 0x80")
+        out.append("    mov r10, 0xBF")
+        out.append("    mov r11, 0x1F")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_e0:")
+        out.append("    mov r8, 3")
+        out.append("    mov r9, 0xA0")
+        out.append("    mov r10, 0xBF")
+        out.append("    mov r11, 0x0F")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_3byte:")
+        out.append("    mov r8, 3")
+        out.append("    mov r9, 0x80")
+        out.append("    mov r10, 0xBF")
+        out.append("    mov r11, 0x0F")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_ed:")
+        out.append("    mov r8, 3")
+        out.append("    mov r9, 0x80")
+        out.append("    mov r10, 0x9F")
+        out.append("    mov r11, 0x0F")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_f0:")
+        out.append("    mov r8, 4")
+        out.append("    mov r9, 0x90")
+        out.append("    mov r10, 0xBF")
+        out.append("    mov r11, 0x07")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_4byte:")
+        out.append("    mov r8, 4")
+        out.append("    mov r9, 0x80")
+        out.append("    mov r10, 0xBF")
+        out.append("    mov r11, 0x07")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_f4:")
+        out.append("    mov r8, 4")
+        out.append("    mov r9, 0x80")
+        out.append("    mov r10, 0x8F")
+        out.append("    mov r11, 0x07")
+        out.append("    jmp __cp_seq")
+        out.append("__cp_seq:")
+        out.append("    cmp rcx, r8")
+        out.append("    jne __halt_trap")
+        out.append("    and eax, r11d")
+        out.append("    mov rdx, 1")
+        out.append("__cp_fold:")
+        out.append("    cmp rdx, r8")
+        out.append("    je __cp_done")
+        out.append("    movzx ecx, byte ptr [rsi + rdx]")
+        out.append("    cmp rdx, 1")
+        out.append("    je __cp_first")
+        out.append("    cmp ecx, 0x80")
+        out.append("    jb __halt_trap")
+        out.append("    cmp ecx, 0xBF")
+        out.append("    ja __halt_trap")
+        out.append("    jmp __cp_take")
+        out.append("__cp_first:")
+        out.append("    cmp ecx, r9d")
+        out.append("    jb __halt_trap")
+        out.append("    cmp ecx, r10d")
+        out.append("    ja __halt_trap")
+        out.append("__cp_take:")
+        out.append("    shl eax, 6")
+        out.append("    and ecx, 0x3F")
+        out.append("    or eax, ecx")
+        out.append("    inc rdx")
+        out.append("    jmp __cp_fold")
+        out.append("__cp_done:")
+        out.append("    ret")
+        out.append("__cp_single:")
+        out.append("    cmp rcx, 1")
+        out.append("    jne __halt_trap")
+        out.append("    ret")
+        out.append("")
+        out.append("// Stone 63: the character at a code point.")
+        out.append("// The number is in rax; the character comes")
+        out.append("// back as text in rax and rdx, written as")
+        out.append("// UTF-8 into a fresh block from the allocator")
+        out.append("// (four bytes is room enough — no character's")
+        out.append("// writing is longer). A number where no")
+        out.append("// character stands — below zero, past")
+        out.append("// 1114111, or in the stretch set apart (55296")
+        out.append("// to 57343), whose numbers never stand alone")
+        out.append("// as characters — stops the machine: the")
+        out.append("// hosted doors answer it with a problem")
+        out.append("// 'attempt' can catch, but bare metal has no")
+        out.append("// way to hand the refusal back, and stopping")
+        out.append("// is its way of refusing.")
+        out.append("__nifla_ascharacter:")
+        out.append("    push rbx")
+        out.append("    mov rbx, rax")
+        out.append("    test rax, rax")
+        out.append("    js __halt_trap")
+        out.append("    cmp rax, 1114111")
+        out.append("    ja __halt_trap")
+        out.append("    cmp rax, 55296")
+        out.append("    jb __ac_size")
+        out.append("    cmp rax, 57343")
+        out.append("    jbe __halt_trap")
+        out.append("__ac_size:")
+        out.append("    cmp rax, 0x80")
+        out.append("    jb __ac_one")
+        out.append("    cmp rax, 0x800")
+        out.append("    jb __ac_two")
+        out.append("    cmp rax, 0x10000")
+        out.append("    jb __ac_three")
+        out.append("    mov eax, 4")
+        out.append("    jmp __ac_alloc")
+        out.append("__ac_one:")
+        out.append("    mov eax, 1")
+        out.append("    jmp __ac_alloc")
+        out.append("__ac_two:")
+        out.append("    mov eax, 2")
+        out.append("    jmp __ac_alloc")
+        out.append("__ac_three:")
+        out.append("    mov eax, 3")
+        out.append("__ac_alloc:")
+        out.append("    call __nifla_alloc")
+        out.append("    mov rsi, rax")
+        out.append("    mov rax, rbx")
+        out.append("    cmp rbx, 0x80")
+        out.append("    jb __ac_w1")
+        out.append("    cmp rbx, 0x800")
+        out.append("    jb __ac_w2")
+        out.append("    cmp rbx, 0x10000")
+        out.append("    jb __ac_w3")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 18")
+        out.append("    or rcx, 0xF0")
+        out.append("    mov byte ptr [rsi], cl")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 12")
+        out.append("    and rcx, 0x3F")
+        out.append("    or rcx, 0x80")
+        out.append("    mov byte ptr [rsi + 1], cl")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 6")
+        out.append("    and rcx, 0x3F")
+        out.append("    or rcx, 0x80")
+        out.append("    mov byte ptr [rsi + 2], cl")
+        out.append("    and rax, 0x3F")
+        out.append("    or rax, 0x80")
+        out.append("    mov byte ptr [rsi + 3], al")
+        out.append("    mov rax, rsi")
+        out.append("    mov rdx, 4")
+        out.append("    pop rbx")
+        out.append("    ret")
+        out.append("__ac_w3:")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 12")
+        out.append("    or rcx, 0xE0")
+        out.append("    mov byte ptr [rsi], cl")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 6")
+        out.append("    and rcx, 0x3F")
+        out.append("    or rcx, 0x80")
+        out.append("    mov byte ptr [rsi + 1], cl")
+        out.append("    and rax, 0x3F")
+        out.append("    or rax, 0x80")
+        out.append("    mov byte ptr [rsi + 2], al")
+        out.append("    mov rax, rsi")
+        out.append("    mov rdx, 3")
+        out.append("    pop rbx")
+        out.append("    ret")
+        out.append("__ac_w2:")
+        out.append("    mov rcx, rax")
+        out.append("    shr rcx, 6")
+        out.append("    or rcx, 0xC0")
+        out.append("    mov byte ptr [rsi], cl")
+        out.append("    and rax, 0x3F")
+        out.append("    or rax, 0x80")
+        out.append("    mov byte ptr [rsi + 1], al")
+        out.append("    mov rax, rsi")
+        out.append("    mov rdx, 2")
+        out.append("    pop rbx")
+        out.append("    ret")
+        out.append("__ac_w1:")
+        out.append("    mov byte ptr [rsi], al")
+        out.append("    mov rax, rsi")
+        out.append("    mov rdx, 1")
         out.append("    pop rbx")
         out.append("    ret")
         out.append("__nifla_say_text:")
@@ -2483,6 +2757,27 @@ struct BareTranslator {
             // bytes that is not a letter.
             emitExpr(args[0])
             emit("    call __nifla_astext")
+            return
+        }
+        if name == "codepoint" {
+            // Stone 63: the text is already in rax/rdx;
+            // the runtime's reader walks its bytes and
+            // answers the one character's code point in
+            // rax — or stops the machine when the text
+            // is not exactly one character standing on
+            // one code point.
+            emitExpr(args[0])
+            emit("    call __nifla_codepoint")
+            return
+        }
+        if name == "ascharacter" {
+            // Stone 63: the number is already in rax;
+            // the runtime's writer answers the character
+            // standing at that code point as a fresh
+            // piece of text in rax/rdx — or stops the
+            // machine when no character stands there.
+            emitExpr(args[0])
+            emit("    call __nifla_ascharacter")
             return
         }
         if name == "makebytes" {

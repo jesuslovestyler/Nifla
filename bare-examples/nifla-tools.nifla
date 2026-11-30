@@ -33,6 +33,19 @@
 // in all its shapes) is proved byte for byte by
 // bare-examples/nifla-astext.nifla in this script's
 // fifth and sixth parts.
+// Stone 63 brought the code-point pair — 'codepoint',
+// the number one character stands at, and
+// 'ascharacter', the character standing at a number
+// — the words the front's boundary list had named
+// as missing since Stone 47. Their lines read points
+// off letters of one, two and three bytes and write
+// two plain letters back; the pair's whole reckoning
+// (letters of every width, the two words undoing
+// each other, and the machine stopping where no
+// answer stands) is proved byte for byte by
+// bare-examples/nifla-codepoint.nifla in this
+// script's seventh and eighth parts, and by the two
+// halt programs in its ninth to twelfth.
 say "absolute " + absolute(0 - 7)
 say "smallest " + smallest(9, 4) + " largest " + largest(9, 4)
 say "bits " + bitand(12, 10) + " " + bitor(12, 10) + " " + bitxor(12, 10)
@@ -47,4 +60,6 @@ word[3] = 108
 word[4] = 111
 word[5] = 109
 say "astext " + astext(word)
+say "codepoint " + codepoint("A") + " " + codepoint("α") + " " + codepoint("猫")
+say "ascharacter " + ascharacter(65) + ascharacter(66)
 say "Bare tools"

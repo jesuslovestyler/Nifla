@@ -1,0 +1,6 @@
+// Stone 63 fixture: 'codepoint' and 'ascharacter' on
+// bare metal — the pair stands there now, as
+// 'asnumber' came at Stone 39 and 'astext' at Stone
+// 44. Used rightly, the whole road accepts them.
+say codepoint("α")
+say ascharacter(945)

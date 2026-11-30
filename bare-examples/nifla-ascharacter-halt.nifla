@@ -1,0 +1,14 @@
+// 'ascharacter' on bare metal (Stone 63): no
+// character stands at 55296 — the stretch set apart
+// begins there, and its numbers never stand alone
+// as characters — and bare metal has no 'nothing'
+// to answer with and no 'attempt' to catch a
+// problem with, so the machine stops, its standing
+// way of refusing. The first line is said; the
+// writing stops the machine; the last line is
+// never said. Proved on both bare doors by
+// run-bare-tools.sh (its eleventh and twelfth
+// parts).
+say "Before the writing"
+say "Wrote: " + ascharacter(55296)
+say "After the writing"

@@ -1,0 +1,3 @@
+// Stone 63 fixture: 'ascharacter' handed text where
+// the code point belongs — the road refuses it.
+say ascharacter("α")

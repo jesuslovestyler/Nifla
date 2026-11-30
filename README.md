@@ -5634,6 +5634,74 @@ its five fixtures still diverge, by design. The
 words had to exist before the front could speak
 them; that is a later stone's work.
 
+## Stone 63 — the code-point words reach bare metal
+
+Stone 62 taught the hosted roads `codepoint`
+and `ascharacter`; this stone walks the pair
+down to bare metal, the way `asnumber` came at
+Stone 39 and `astext` at Stone 44. Both bare
+translators — the seed's x86 and ARM pair and
+the Nifla-written front's own — take the words
+now, and the bare validator knows them: one
+argument each, the argument's kind pinned by
+the word, `codepoint` giving a number and
+`ascharacter` text.
+
+On bare metal a text is bytes and a number is a
+whole word, so the hosted contract settles into
+two small machines:
+
+- `codepoint` strictly decodes the whole text
+  as UTF-8 — no overlong forms, no lone
+  surrogate halves, nothing past the table's
+  end — and gives the point only when exactly
+  one character fills the text exactly. Hosted,
+  the one character and one code point tests
+  are two refusals; on bytes they are the same
+  fact, and anything else — empty text, two
+  characters, broken bytes — halts the machine,
+  the standing bare answer to a refused
+  reading since `asnumber`.
+- `ascharacter` takes the word as the point:
+  a negative word, a point past 1114111, and
+  the surrogate stretch 55296 to 57343 halt the
+  machine; anything else is encoded as UTF-8
+  into a fresh block, one to four bytes.
+
+The proof, all on the final tree: a new bare
+example drives the pair across the BMP and
+past it — `codepoint` of 'A', 'α', 'é', a CJK
+character and a folded-hands character past
+the planes, `ascharacter` walking back, a
+round trip, and a point read whole out of a
+variable — proved byte for byte on the x86
+screen and the ARM serial line alike; two
+further examples prove the halts, an
+`ascharacter` at a surrogate point and a
+`codepoint` of two characters, each machine
+stopping with nothing said. The bare-tools
+proof grows from six parts to twelve on those
+three examples, and the tools corpus carries
+the pair in ASCII. The fixture that asserted
+the old refusal is retired; in its place a
+valid fixture and two wrong-kind fixtures keep
+the bare validator honest, and the validators
+agree across the whole corpus (bvfix 21/21 in
+both pictures, bare 19/19). The bare
+translators' emitted assembly is byte-identical
+to the seed's across the whole corpus in both
+pictures and on ARM. The rest of the cascade
+stands: the example suites 61/61, the check
+gate byte-identical (primer 60/60 with the new
+bare primer block, tutorial 86/86, fixtures
+104/104), the sweeps, the web corpus, the
+feather proofs, and the bootstrap — the front,
+helpers and all, still compiles itself to a
+byte-for-byte fixed point across 548 fixture
+runs. The boundary record stands as it was:
+five fixtures, three of characters and two of
+numbers, awaiting their own stones.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

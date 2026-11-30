@@ -1,0 +1,21 @@
+// 'codepoint' and 'ascharacter' on bare metal (Stone
+// 63): the code point of one character, and the
+// character at a code point — the hosted words' whole
+// reckoning, proved byte for byte. A character's point
+// is read off its whole UTF-8 writing — one byte for
+// 'A', two for 'α' and 'é', three for '猫', four for
+// '🙏' — and a point is written back the same way, so
+// the two words undo each other exactly. A text that
+// is not exactly one character, and a number where no
+// character stands, stop the machine instead (proved
+// by the halt programs in run-bare-tools.sh, its
+// ninth to twelfth parts). The lines are checked byte
+// for byte on both bare doors by run-bare-tools.sh
+// (its seventh and eighth parts): on the x86 door the
+// screen's own bytes are read back, and on the ARM
+// door the serial bytes themselves.
+say "codepoint " + codepoint("A") + " " + codepoint("α") + " " + codepoint("é") + " " + codepoint("猫") + " " + codepoint("🙏")
+say "ascharacter " + ascharacter(65) + ascharacter(233) + ascharacter(945) + ascharacter(29483) + ascharacter(128591)
+say "roundtrip " + codepoint(ascharacter(128591)) + " " + codepoint(ascharacter(945))
+say ascharacter(codepoint("猫"))
+say "codepoint read whole"

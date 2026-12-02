@@ -782,6 +782,18 @@ name written with a character standing on more
 than one point still diverges, recorded in
 `front-examples/BOUNDARY.txt`.)
 
+(Stone 65. The bootstrap is re-proved with the
+words inside the language: the hosted example
+that speaks the pair is carried through the
+self-hosting chain — both generations of the
+compiler translate it to one text byte for byte,
+and the program built from the second
+generation's translation answers with the hosted
+expected words exactly, every smoke value and
+every refusal — so the pair is proved not only
+at the doors where it was given, but through
+the chain that builds the compiler itself.)
+
 ```nifla-bare
 say codepoint("α")
 say ascharacter(29483)

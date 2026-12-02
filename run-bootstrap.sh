@@ -48,6 +48,28 @@
 #      and exit must equal F1's on every file —
 #      the self-built generation behaves as the
 #      seed-built generation behaves.
+#   6. Stone 65: the words inside the language.
+#      Stones 62–64 put 'codepoint' and
+#      'ascharacter' into the hosted doors, the
+#      bare mirrors and the front itself — the
+#      front's own lexer asks each character for
+#      its point — but no fixture in the folders
+#      above speaks the pair, so the chain had
+#      never carried a program that uses them.
+#      Here F1 and F2 each compile
+#      examples/codepoint.nifla — the hosted
+#      example that speaks the pair through every
+#      smoke value and every refusal — and the
+#      two generated texts must be one text byte
+#      for byte. F2's text is then built beside
+#      the runtime, exactly as generation 2 was
+#      built, and the program is run: its words
+#      must equal examples/codepoint.expected
+#      byte for byte, with nothing on stderr and
+#      a clean exit — the compiled output of the
+#      self-built compiler behaving as the hosted
+#      implementation behaves on the character
+#      fixture, refusals and all.
 #
 # With the fixed point proved, the ledger records
 # the seed's retirement: src/ stands frozen as
@@ -152,8 +174,36 @@ for mode in tokens tree check compile barevalid barecompile barecompile-arm; do
     echo "  mode $mode compared (exits $e1/$e2)"
 done
 
+echo "The words inside the language: the code-point example through both generations..."
+CPEX=examples/codepoint.nifla
+timeout 600 "$SCRATCH/f1" compile "$CPEX" > "$SCRATCH/cp1.txt" 2> "$SCRATCH/cp1.err"
+ec=$?
+[ "$ec" -eq 0 ] || note_fail "generation 1's compile of the code-point example exited $ec"
+timeout 600 "$SCRATCH/f2" compile "$CPEX" > "$SCRATCH/cp2.txt" 2> "$SCRATCH/cp2.err"
+ec=$?
+[ "$ec" -eq 0 ] || note_fail "generation 2's compile of the code-point example exited $ec"
+if ! cmp -s "$SCRATCH/cp1.txt" "$SCRATCH/cp2.txt"; then
+    note_fail "the generations' translations of the code-point example differ"
+fi
+
+echo "Building generation 2's translation of the code-point example..."
+mkdir "$SCRATCH/buildcp"
+cp "$SCRATCH/cp2.txt" "$SCRATCH/buildcp/main.swift"
+if ! timeout 1200 "$SWIFTC" "$SCRATCH/buildcp/main.swift" runtime/NiflaRuntime.swift -o "$SCRATCH/cpprog" > "$SCRATCH/cpprog-build.log" 2>&1; then
+    cat "$SCRATCH/cpprog-build.log"
+    note_fail "the code-point example's compiled program did not build"
+else
+    timeout 60 "$SCRATCH/cpprog" > "$SCRATCH/cp.out" 2> "$SCRATCH/cp.err"
+    ec=$?
+    [ "$ec" -eq 0 ] || note_fail "the code-point example's compiled program exited $ec"
+    [ ! -s "$SCRATCH/cp.err" ] || note_fail "the code-point example's compiled program spoke on stderr"
+    if ! cmp -s examples/codepoint.expected "$SCRATCH/cp.out"; then
+        note_fail "the code-point example's compiled program differs from the hosted expected words"
+    fi
+fi
+
 if [ "$fail" -eq 0 ]; then
-    echo "PASS bootstrap (Stone 61: the seed's kept Swift, generation 1's self-compile and generation 2's self-compile are one text byte for byte, and the self-built generation answers as the seed-built generation answers across $checked fixture runs and the front end's own source in every mode)"
+    echo "PASS bootstrap (Stone 61: the seed's kept Swift, generation 1's self-compile and generation 2's self-compile are one text byte for byte, and the self-built generation answers as the seed-built generation answers across $checked fixture runs and the front end's own source in every mode; Stone 65: the code-point example is one text in both generations, and the program built from generation 2's translation answers with the hosted expected words byte for byte)"
 else
     echo "FAIL bootstrap"
     exit 1

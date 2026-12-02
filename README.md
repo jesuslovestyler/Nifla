@@ -5760,6 +5760,76 @@ the front, tables and all, still compiles
 itself to a byte-for-byte fixed point across
 548 fixture runs.
 
+## Stone 65 — the bootstrap, with the words inside
+
+Stone 61 proved the compiler compiles itself;
+Stones 62–64 then changed the language the
+compiler carries — `codepoint` and
+`ascharacter` entered the hosted doors, the
+bare mirrors and the front itself, whose lexer
+now asks each character for its point. This
+stone re-proves the bootstrap with the pair
+standing inside the language as full citizens.
+
+The chain itself is Stone 61's, unchanged: the
+seed compiles the front (S0), generation 1
+compiles its own source (S1, byte for byte
+S0), generation 2 is built from S1 and
+compiles the source again (S2, byte for byte
+S1), and the generations answer identically
+across 548 fixture runs and the front's own
+source in every mode. What the stone adds is
+the words' passage through the chain. No
+fixture in the bootstrap's folders speaks the
+pair, so the chain had never carried a program
+that uses them; run-bootstrap.sh now carries
+one — the hosted example,
+examples/codepoint.nifla, the pair spoken
+through every smoke value (65, 945, 29483, the
+characters walked back, the round trip at
+128591) and every refusal, each caught by
+`attempt`. Both generations translate the
+example, and the two generated texts are one
+text byte for byte. Generation 2's text is
+built beside the runtime, exactly as
+generation 2 itself was built, and the program
+runs: its words equal
+examples/codepoint.expected byte for byte,
+nothing on stderr, a clean exit — the
+self-built compiler's compiled output behaving
+as the hosted implementation behaves on the
+character fixture, refusals and all.
+
+No language surface changed, and no compiler
+code: the proof exposed no gap in the chain.
+PRIMER gains a Stone 65 note in the code-point
+section, prose only. The proof is the whole
+cascade on the final tree: the example suites
+61/61; the check gate byte-identical (checker
+47/47, primer 60/60, tutorial 86/86, fixtures
+104/104, boundary 2 noted); the front
+byte-identical in both modes across the whole
+corpus; the generated sweeps agreeing byte for
+byte (compile 300 programs, 250 numbers, 200
+texts; front 300 numbers, 200 programs, 200
+token soup; the bare sweeps in both pictures,
+cards 120/120); the bare translators
+byte-identical (bvfix 21/21 in both pictures,
+bare 19/19); the bare roads under emulation;
+and the bootstrap — the fixed point whole,
+and the words carried through it.
+
+A bench note, plainly: a service restart cut
+the first cascade batch during the tutorial
+gate; the gates after it were re-run from the
+top under a fresh log tag and passed whole,
+as at Stone 64. Every other result stands
+from its own completed log.
+
+The number boundary stands as recorded — its
+two fixtures verified divergent on every run,
+awaiting Stones 66 and 67.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

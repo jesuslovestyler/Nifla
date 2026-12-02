@@ -122,32 +122,403 @@ make isWholeNum(n) {
     give true
 }
 
-// A number built out of digit text, the lexer's way: fold the
-// digits in, ten at a time; a point splits whole from fraction.
+// ---------- the number reader ----------
+//
+// A number built out of digit text, the lexer's way
+// (Stone 69): a point splits whole from fraction, and the
+// digits joined are read exactly by numberFromDigits
+// below — the same reading the front end gives (its
+// Stones 66 and 67), carried into this interpreter's own
+// reader. Before this stone the digits were folded in
+// whole plus fraction-over-scale, a stepwise travel that
+// landed a step away from the true value at extreme
+// scales: a tiny fraction read one ulp high, a long
+// number several ulp low.
+
+// 10^k, for a small whole k (0 to 5 in every use here — the
+// rest of a power of ten taken in chunks of 10^6). Each step
+// multiplies by ten exactly, so the power this gives back
+// is exact.
+make pow10n(k) {
+    let p = 1
+    let i = 0
+    while i < k {
+        p = p * 10
+        i = i + 1
+    }
+    give p
+}
+
+// 2^k, for a small whole k (0 to 53 in every use here).
+// Each step doubles exactly, so the power is exact.
+make pow2n(k) {
+    let p = 1
+    let i = 0
+    while i < k {
+        p = p * 2
+        i = i + 1
+    }
+    give p
+}
+
+// x scaled by 2^s, in chunks of 2^22: every chunk is an
+// exact power of two, and scaling by a power of two never
+// rounds — the significand is untouched, only the exponent
+// moves — so the travel is exact at every step, up and
+// down, into the subnormals as far as the final value is
+// one a number can hold. Overflow on the way up gives inf,
+// as the seed's reading of an enormous literal does.
+make scalePow2(x, s) {
+    let v = x
+    let rest = s
+    while rest >= 22 {
+        v = v * 4194304
+        rest = rest - 22
+    }
+    if rest > 0 {
+        v = v * pow2n(rest)
+    }
+    while rest <= -22 {
+        v = v / 4194304
+        rest = rest + 22
+    }
+    if rest < 0 {
+        v = v / pow2n(0 - rest)
+    }
+    give v
+}
+
+// ---------- exact limb arithmetic ----------
+//
+// The conversion below works on limb lists: whole numbers
+// below 1,000,000,000, least significant first, no dead
+// zero limbs on top (the value zero is the single limb
+// [0]). Every step is exact in number arithmetic: a limb
+// times a factor of at most 2^22, plus the carry that step
+// can raise, stays far below 2^53, and a subtraction
+// borrows in whole limbs. Nothing in this section ever
+// rounds.
+
+// A limb list with its dead top limbs taken off, so the
+// length tells the size truthfully.
+make limbsTrim(limbs) {
+    let going = true
+    while going {
+        if length(limbs) <= 1 {
+            going = false
+        }
+        if going {
+            if limbs[length(limbs) - 1] == 0 {
+                removeat(limbs, length(limbs) - 1)
+            } else {
+                going = false
+            }
+        }
+    }
+    give limbs
+}
+
+// A limb list times a small whole factor (at most 2^22 in
+// every use here: 10^6 and the powers of two).
+make limbsMulSmall(limbs, s) {
+    let out = []
+    let carry = 0
+    let i = 0
+    while i < length(limbs) {
+        let v = limbs[i] * s + carry
+        append(out, leftover(v, 1000000000))
+        carry = wholediv(v, 1000000000)
+        i = i + 1
+    }
+    while carry > 0 {
+        append(out, leftover(carry, 1000000000))
+        carry = wholediv(carry, 1000000000)
+    }
+    give limbsTrim(out)
+}
+
+// A limb list shifted left by s bits — times 2^s, exactly,
+// in chunks of 2^22.
+make limbsShiftLeft(limbs, s) {
+    let out = limbs
+    let rest = s
+    while rest >= 22 {
+        out = limbsMulSmall(out, 4194304)
+        rest = rest - 22
+    }
+    if rest > 0 {
+        out = limbsMulSmall(out, pow2n(rest))
+    }
+    give out
+}
+
+// Two limb lists compared: -1, 0 or 1, as the first is
+// smaller than, equal to, or greater than the second.
+make limbsCmp(a, b) {
+    let result = 0
+    let decided = false
+    if length(a) < length(b) {
+        result = -1
+        decided = true
+    }
+    if decided == false {
+        if length(a) > length(b) {
+            result = 1
+            decided = true
+        }
+    }
+    let i = length(a) - 1
+    while decided == false {
+        if i < 0 {
+            decided = true
+        }
+        if decided == false {
+            if a[i] < b[i] {
+                result = -1
+                decided = true
+            }
+            if decided == false {
+                if a[i] > b[i] {
+                    result = 1
+                    decided = true
+                }
+            }
+            i = i - 1
+        }
+    }
+    give result
+}
+
+// a - b, for limb lists with a at least b.
+make limbsSub(a, b) {
+    let out = []
+    let borrow = 0
+    let i = 0
+    while i < length(a) {
+        let bv = 0
+        if i < length(b) {
+            bv = b[i]
+        }
+        let v = a[i] - bv - borrow
+        if v < 0 {
+            v = v + 1000000000
+            borrow = 1
+        } else {
+            borrow = 0
+        }
+        append(out, v)
+        i = i + 1
+    }
+    give limbsTrim(out)
+}
+
+// How many decimal digits a limb list's number has.
+make limbsDigitCount(limbs) {
+    let k = 0
+    let tc = limbs[length(limbs) - 1]
+    while tc > 0 {
+        k = k + 1
+        tc = wholediv(tc, 10)
+    }
+    give (length(limbs) - 1) * 9 + k
+}
+
+// 10^k as a limb list, built in chunks of 10^6.
+make limbsPow10(k) {
+    let out = [1]
+    let rest = k
+    while rest >= 6 {
+        out = limbsMulSmall(out, 1000000)
+        rest = rest - 6
+    }
+    if rest > 0 {
+        out = limbsMulSmall(out, pow10n(rest))
+    }
+    give out
+}
+
+// p compared against q × 2^e, with neither side's value
+// ever rounded: the shift is exact limb arithmetic.
+make limbsCmpShifted(p, q, e) {
+    let result = 0
+    if e >= 0 {
+        result = limbsCmp(p, limbsShiftLeft(q, e))
+    } else {
+        result = limbsCmp(limbsShiftLeft(p, 0 - e), q)
+    }
+    give result
+}
+
+// The whole number e with 2^e ≤ p/q < 2^(e+1) — the binary
+// exponent of the exact fraction p/q. The decimal digit
+// counts give an estimate within a few (the difference of
+// the counts, times log2(10) in whole arithmetic), and the
+// exact shifted comparisons walk it to the truth.
+make limbsFloorLog2(p, q) {
+    let d = limbsDigitCount(p) - limbsDigitCount(q)
+    let e = 0
+    if d >= 0 {
+        e = wholediv(d * 3321928, 1000000)
+    } else {
+        e = 0 - wholediv((0 - d) * 3321928, 1000000)
+    }
+    let walking = true
+    while walking {
+        if limbsCmpShifted(p, q, e) < 0 {
+            e = e - 1
+        } else {
+            walking = false
+        }
+    }
+    walking = true
+    while walking {
+        if limbsCmpShifted(p, q, e + 1) >= 0 {
+            e = e + 1
+        } else {
+            walking = false
+        }
+    }
+    give e
+}
+
+// The exact fraction p/q, scaled by 2^t and rounded to a
+// whole number, ties to even — the one rounding in the
+// whole conversion, done once, on the exact value. The
+// quotient is found bit by bit against shifted copies of
+// the denominator (the calls below keep it under 2^54),
+// and what is left over is compared against half the
+// denominator: more rounds up, less stays, exactly half
+// rounds to the even neighbour. The result is a whole
+// number a Double holds exactly.
+make limbsRoundScaled(p, q, t) {
+    let num = p
+    let den = q
+    if t >= 0 {
+        num = limbsShiftLeft(p, t)
+    } else {
+        den = limbsShiftLeft(q, 0 - t)
+    }
+    let m = 0
+    let r = num
+    let i = 53
+    while i >= 0 {
+        let shifted = limbsShiftLeft(den, i)
+        if limbsCmp(r, shifted) >= 0 {
+            r = limbsSub(r, shifted)
+            m = m + pow2n(i)
+        }
+        i = i - 1
+    }
+    let twice = limbsMulSmall(r, 2)
+    let c = limbsCmp(twice, den)
+    if c > 0 {
+        m = m + 1
+    }
+    if c == 0 {
+        if leftover(m, 2) == 1 {
+            m = m + 1
+        }
+    }
+    give m
+}
+
+// The exact keeper: the digits of a number literal held
+// as one whole number of arbitrary size — a list of
+// limbs, each a whole number below 1,000,000,000 (ten to
+// the ninth), least significant first, so the list IS the
+// integer the digits name, exactly, however many digits
+// there are. The building walks the digit text once: the
+// running value is multiplied by ten and the next digit
+// added, limb by limb, and every one of those steps is
+// exact — a limb times ten plus a carry stays far below
+// 2^53 — so no digit is rounded, shortened or dropped on
+// the way in.
+make digitsToLimbs(digits) {
+    let limbs = [0]
+    let i = 0
+    while i < length(digits) {
+        let carry = digitVal(digits[i])
+        let j = 0
+        while j < length(limbs) {
+            let v = limbs[j] * 10 + carry
+            limbs[j] = leftover(v, 1000000000)
+            carry = wholediv(v, 1000000000)
+            j = j + 1
+        }
+        if carry > 0 {
+            append(limbs, carry)
+        }
+        i = i + 1
+    }
+    give limbs
+}
+
+// A number built out of its digit text: `digits` is the
+// whole and fraction digits joined into one string, and
+// `fracCount` says how many of them stood after the
+// decimal point, so the value is the digits' integer
+// divided by 10^fracCount. The digits are first kept
+// exactly, whole, in the keeper above, and the conversion
+// rounds that exact fraction to a number ONCE, correctly,
+// the way the seed's reading rounds: the binary exponent
+// is found by exact comparison, the significand is the
+// exact fraction scaled and rounded at 53 bits with ties
+// to even (limbsRoundScaled above), and the scaling back
+// by a power of two is exact. Down among the subnormals
+// the quantum is 2^-1074 and the fraction is rounded at
+// that scale instead. A value past the top rounds to inf,
+// and one too small to reach half of the smallest
+// subnormal rounds to zero, as the seed's reading does.
+// No step before the one rounding ever loses a digit or
+// a bit, so the reading agrees with the seed's at every
+// scale.
+make numberFromDigits(digits, fracCount) {
+    let limbs = digitsToLimbs(digits)
+    let result = 0
+    let isZero = false
+    if length(limbs) == 1 {
+        if limbs[0] == 0 {
+            isZero = true
+        }
+    }
+    if isZero == false {
+        let q = limbsPow10(fracCount)
+        let e = limbsFloorLog2(limbs, q)
+        if e >= 1024 {
+            result = scalePow2(4503599627370496, 972)
+        } else {
+            if e >= -1022 {
+                let m = limbsRoundScaled(limbs, q, 52 - e)
+                if m == 9007199254740992 {
+                    m = 4503599627370496
+                    e = e + 1
+                }
+                if e > 1023 {
+                    result = scalePow2(4503599627370496, 972)
+                } else {
+                    result = scalePow2(m, e - 52)
+                }
+            } else {
+                let mSub = limbsRoundScaled(limbs, q, 1074)
+                result = scalePow2(mSub, -1074)
+            }
+        }
+    }
+    give result
+}
+
+// A number built out of digit text, the lexer's way: a
+// point splits whole from fraction, and the joined digits
+// are read by numberFromDigits above.
 make textToNumber(t) {
     let dot = find(t, ".")
-    if dot < 0 {
-        let v = 0
-        for c in t {
-            v = v * 10 + digitVal(c)
-        }
-        give v
+    let whole = t
+    let frac = ""
+    if dot >= 0 {
+        whole = part(t, 0, dot)
+        frac = part(t, dot + 1, length(t) - dot - 1)
     }
-    let whole = 0
-    let wholeText = part(t, 0, dot)
-    for c in wholeText {
-        whole = whole * 10 + digitVal(c)
-    }
-    let frac = 0
-    let fracText = part(t, dot + 1, length(t) - dot - 1)
-    for c in fracText {
-        frac = frac * 10 + digitVal(c)
-    }
-    let scale = 1
-    repeat length(fracText) {
-        scale = scale * 10
-    }
-    give whole + frac / scale
+    give numberFromDigits(whole + frac, length(frac))
 }
 
 // The whole number at or below n, and the one at or above — for

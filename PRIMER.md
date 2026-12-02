@@ -130,7 +130,14 @@ ties to even, and the final scaling by a power of two
 is exact — so the front's reading matches the seed's
 correctly rounded reading at every scale, and the
 number boundary that stood in
-`front-examples/BOUNDARY.txt` is closed.)
+`front-examples/BOUNDARY.txt` is closed. Stone 69.
+The interpreter written in Nifla reads a literal the
+same way: its own reader holds the digits in the
+same keeper and rounds the exact value once, so a
+program run by the interpreter reads the same
+numbers as the same program run by the seed or
+compiled by the front — at the tiniest fraction and
+the longest digit string alike.)
 
 A number is written with the digits 0 to 9 and at
 most one `.`. The lexer gathers any character the

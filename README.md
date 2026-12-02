@@ -6090,6 +6090,122 @@ same run — the check gate, the front lexer, the
 front parser, the bare roads — reads "boundary 0
 noted", as each has since Stone 67.
 
+## Stone 69 — the interpreter reads exactly
+
+Stone 67 closed the number boundary and recorded,
+plainly, what stood outside it: the self-host
+interpreter (`selfhost/nifla-in-nifla.nifla`) reads
+its programs with its own reader, `textToNumber`,
+which still folded a literal's digits in stepwise —
+whole plus fraction-over-scale — and missed at
+extreme scales, in the opposite directions from the
+front's old misses: the tiny fraction read
+5.0000000000000004e-29 (one ulp high, where the seed
+reads 5e-29), and the 303-digit literal read
+3.3178053590595635e+302 (where the seed reads
+3.317805359059565e+302). This stone is that reader
+brought to the same exact reading.
+
+The port carries the front's machinery into the
+interpreter in its own idiom, beside the helpers it
+already had: the exact keeper (`digitsToLimbs`,
+Stone 66) holds every digit of the literal as one
+whole number of limbs, and the conversion
+(`numberFromDigits`, Stone 67) rounds that exact
+fraction — the keeper's integer over 10^fracCount —
+once, correctly: the binary exponent found by exact
+limb comparison (`limbsFloorLog2`), the significand
+rounded at 53 bits with ties to even
+(`limbsRoundScaled`), the final scaling by a power
+of two exact (`scalePow2`), the subnormals rounded
+at the 2^-1074 quantum, a value past the top reading
+inf and one too small to reach half the smallest
+subnormal reading zero, as the seed's reading does.
+`textToNumber` keeps its place and its callers (the
+lexer, and `floorNum`/`ceilNum` reading whole parts
+back): it splits the text at its point and hands the
+joined digits to the conversion. No refusal wording
+changes anywhere — the front's lexer's refusals,
+Stone 64's non-ASCII-digit refusal among them, stand
+byte for byte as they stood, and the interpreter's
+own refusals are untouched. One older limit stands
+recorded exactly as it stood, outside this stone's
+ground: the interpreter's lexer gathers ASCII digits
+only (Stone 64 widened the front's gathering, not
+the interpreter's), so a literal written in another
+script's digits meets the interpreter's
+character refusal where the seed and the front speak
+the number refusal; widening the interpreter's
+gathering is a future stone's question, not this
+one's claim.
+
+The stone's gate is new: `run-selfhost-numbers.sh`
+— a battery of 413 literals, each standing in its
+own `say <lit>` file, every one read four ways that
+must agree: the seed interpreter running the file,
+the self-host interpreter (compiled with niflac)
+running it — stdout, stderr and exit byte for byte
+— and the front end's token reading against the
+front oracle's, with the number the dump names tied
+to the very text the seed said. The fixed family
+(53) is hand-aimed: the two fault literals taken
+out of their fixtures, exact midpoints (ties at the
+2^53 integer scale, beside 1, and at the subnormal
+quantum, where ties go to the even neighbour),
+exact subnormals and their neighbours, the overflow
+midpoint and its neighbours, the largest number,
+underflow past the smallest subnormal, long digit
+strings and leading zeros. Three seeded families
+(120 each) generate deep fractions at scales down
+past 1e-340, whole strings in overflow country, and
+mixed strings up to 400 digits. The battery passes
+whole: fixed 53/53, deep 120/120, huge 120/120,
+mixed 120/120.
+
+PRIMER's Numbers note gains the Stone 69 sentence,
+prose only. The proof is the whole cascade on the
+final tree, the new gate among it: run_tests 61/61;
+the check gate byte-identical (checker 47/47,
+primer 60/60, tutorial 86/86, fixtures 104/104,
+boundary 0 noted); the self-hosted suite 61/61; the
+front byte-identical in both modes, fixtures
+104/104 with no divergent entries; the generated
+sweeps agreeing byte for byte (compile 300
+programs, 250 numbers, 200 texts; front 300
+numbers, 200 programs, 200 token soup; the bare
+sweeps in both pictures, cards 120/120); the bare
+translators and validator byte-identical (bvfix
+21/21 in both pictures, bare 19/19, boundary 0
+noted); the bare roads under emulation; and the
+bootstrap — the fixed point whole, S0 = S1 = S2
+byte for byte across 548 fixture runs, the front's
+own source identical in every mode, the Stone 65
+code-point step passing.
+
+Two bench notes, plainly. The seed's niflac
+captures swiftc's output through an undrained pipe,
+and a compile wedges when the generated Swift's
+warnings pass 64 KiB (Stone 67's note). The
+interpreter's generated Swift stood at 55,125 bytes
+of warnings before this stone; the new reader is
+written in the assignment style throughout — a
+result variable and a decided flag, no `give`
+standing alone inside a branch — and stands at
+55,294 bytes after it, the same 136 warnings, so
+the margin the interpreter already had is the
+margin it keeps. And run-compile.sh — the compile
+leg's corpus gate, which Stones 67 and 68's
+cascades did not number among their runs — times
+out on this bench at its own 120-second per-run
+limit on one case: the front end compiling its own
+source, a run Stone 67's conversion made slower.
+Given room, that very run finishes in about 124
+seconds and its output is byte-identical to the
+compile oracle's, as every other case in the gate
+agrees within the limit; the limit is the script's
+own and stands unchanged, and the gate is recorded
+here as it ran, not as passed.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

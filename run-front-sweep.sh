@@ -43,8 +43,8 @@
 #     alphabet — ASCII letters and digits, the language's
 #     symbols, backslash, space, tab, newline, carriage
 #     return, and keyword fragments. No non-ASCII
-#     characters (that is the boundary's territory, listed
-#     in front-examples/BOUNDARY.txt) and no control
+#     characters (that is the fixtures' territory, proved
+#     in front-examples/) and no control
 #     characters. Most of these are refusals; identical
 #     refusals are exactly what this family proves.
 #

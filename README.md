@@ -5702,6 +5702,64 @@ runs. The boundary record stands as it was:
 five fixtures, three of characters and two of
 numbers, awaiting their own stones.
 
+## Stone 64 — the front learns the whole table of letters
+
+Stone 62 gave the language `codepoint`; this
+stone puts the word to work in the front — the
+compiler written in Nifla itself. Until now
+the front's lexer tested a character against
+ASCII and the Latin-1 supplement letters, and
+its digits were ASCII only, because the full
+Unicode letter and number tables could not be
+said in the language at all. That was the
+character boundary: three fixtures — a name
+written in a Greek letter, a name in a CJK
+character, an Arabic-Indic digit — diverged
+from the seed, verified divergent on every run.
+
+The front's letter and digit tests now ask
+each character for its code point and look the
+point up in two tables of ranges — every
+stretch of the table where the seed's own
+letter test (the Unicode L* categories) and
+number test (the N* categories) hold, generated
+from the toolchain's Unicode data: 732 letter
+ranges and 209 digit ranges, settled by binary
+search. A character standing on more than one
+code point has no single point to look up, so
+it classifies as neither letter nor digit,
+where the seed reads it by its first point —
+the one residue, recorded in BOUNDARY.txt
+unfixtured, as no single fixture pins it.
+
+A non-ASCII digit now starts a number in the
+port as it does in the seed, and the number is
+then refused as unreadable in the seed's own
+words — "I couldn't read '٣' as a number." —
+the digits the reader keeps being ASCII, the
+whole collected text named, the point included
+when a digit followed it.
+
+The three fixtures agree byte for byte now
+and stand as ordinary fixtures; BOUNDARY.txt
+keeps only the number boundary's two fixtures,
+awaiting their own stones. The proof is the
+whole cascade on the final tree: the example
+suites 61/61; the check gate byte-identical
+(checker 47/47, primer 60/60, tutorial 86/86,
+fixtures 104/104, boundary 2 noted); the front
+byte-identical in both modes across the whole
+corpus; the generated sweeps agreeing byte for
+byte (compile 300 programs, 250 numbers, 200
+texts; front 300 numbers, 200 programs, 200
+token soup; the bare sweeps in both pictures);
+the bare translators byte-identical (bvfix
+21/21 in both pictures, bare 19/19); the bare
+roads under emulation; and the bootstrap —
+the front, tables and all, still compiles
+itself to a byte-for-byte fixed point across
+548 fixture runs.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

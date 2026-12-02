@@ -68,10 +68,11 @@
 # the command line refuses '--arm --feather'), so the
 # card stands proved by Stone 57's sweep alone.
 #
-# Names stay ASCII in every family by design — word
-# characters past Latin-1 are the front end's standing
-# boundary, already recorded; values go past ASCII
-# deliberately, because values are not the boundary.
+# Names stay ASCII in every family by design;
+# values go past ASCII deliberately. (Word
+# characters past Latin-1 were the front end's
+# boundary until Stone 64 closed it; the
+# front-examples fixtures prove that ground.)
 #
 # Prints per-family counts (with the oracle's
 # accept/refuse split) and PASS or FAIL.

@@ -770,6 +770,18 @@ back — so the machine stops, its standing way
 of refusing, the family of `asnumber` reading a
 text that is not a number.)
 
+(Stone 64. The front — the compiler written in
+Nifla itself — puts the word to work: its lexer
+asks each character for its point and looks the
+point up in tables of the stretches where a
+letter or a number stands, so a name may now be
+written in any of the world's scripts and the
+port reads it as the seed does. The character
+boundary the Stone 62 note names is closed; a
+name written with a character standing on more
+than one point still diverges, recorded in
+`front-examples/BOUNDARY.txt`.)
+
 ```nifla-bare
 say codepoint("α")
 say ascharacter(29483)

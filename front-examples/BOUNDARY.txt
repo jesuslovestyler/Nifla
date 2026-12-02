@@ -8,18 +8,31 @@
 # FAILS — the list is stale and must be revisited, never
 # quietly kept.
 #
-# Why these diverge: Swift's word characters are the full
-# Unicode letter and number classes. A Nifla program cannot
-# ask a character for its code point, so those tables cannot
-# be expressed in the language at all — the port's letter test
-# covers ASCII and the Latin-1 supplement letters, and its
-# digits are ASCII only. That is a limit of what the language
-# can say today, recorded here plainly rather than faked.
+# The character boundary — CLOSED at Stone 64. Swift's word
+# characters are the full Unicode letter and number classes.
+# Until Stone 64 the port's letter test covered ASCII and
+# the Latin-1 supplement letters and its digits were ASCII
+# only, because a Nifla program could not ask a character
+# for its code point, so the tables could not be expressed
+# in the language at all. Stone 62 gave the language that
+# word (codepoint) and Stone 64 put it to work: the port's
+# lexer now classifies by code-point range tables covering
+# the whole table — every stretch where Swift's letter and
+# number tests hold, generated from the toolchain's Unicode
+# data — and a non-ASCII digit starts a number and is
+# refused as unreadable in Swift's own words, as Swift
+# refuses it. The three fixtures that pinned the old
+# divergence — a name in a Greek letter, a name in a CJK
+# character, an Arabic-Indic digit — agree byte for byte
+# now and stand in front-examples/ as ordinary fixtures.
+#
+# One residue stands, unfixtured because no single fixture
+# pins it: a character standing on more than one code point
+# (a letter and its accent written apart) has no single
+# point to look up, so the port classifies it as neither
+# letter nor digit, where Swift reads it by its first
+# point. A name written with such a character diverges.
 # Every fixture outside this list must match byte for byte.
-
-boundary-greek.nifla # a name written in a Greek letter (α): a letter beyond Latin-1 — Swift lexes it as a name; the port refuses the character.
-boundary-cjk.nifla # a name written in a CJK character (猫): a letter beyond Latin-1 — Swift lexes it as a name; the port refuses the character.
-boundary-arabic-digit.nifla # an Arabic-Indic digit (٣): a non-ASCII digit — Swift starts a number and refuses it as unreadable ("I couldn't read '٣' as a number."); the port refuses the character itself. Both refuse; the words differ.
 
 # The number boundary (Stone 54, found by the compiler
 # leg's generated sweep — the first generator to read

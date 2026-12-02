@@ -5830,6 +5830,92 @@ The number boundary stands as recorded — its
 two fixtures verified divergent on every run,
 awaiting Stones 66 and 67.
 
+## Stone 66 — the exact keeper
+
+Stone 54's record of the number boundary closed
+with a sentence: closing it "would take an
+arbitrary-precision number reader; that is future
+work, not a claim made here." This stone builds
+the keeper half of that reader. The conversion's
+correct rounding at every scale is Stone 67's;
+this stone makes the keeping exact.
+
+The port's number reader (`numberFromDigits` in
+selfhost/nifla-front.nifla) no longer accumulates
+two mantissas and judges the digits past the
+second. The digits of the literal are first held
+whole in an exact keeper (`digitsToLimbs`): one
+integer of limbs, each below a thousand million,
+least significant first — the integer the digits
+name, at arbitrary precision. The building walks
+the digit text once, multiplying by ten and
+adding the next digit limb by limb, and every
+step is exact (a limb times ten plus a carry
+stays far below 2^53), so no digit is rounded,
+shortened or dropped on the way in. The
+conversion reads the digits back off the keeper
+(`limbsToDigits`) and goes on as before — the
+head mantissa accumulated while the accumulation
+stays exact, the next fifteen digits as the
+second mantissa, the pair scaled by
+`scalePairPow10` — with one change: every digit
+past the second mantissa is now folded into the
+pair's tail from its far end, so the tail is the
+fraction of the whole remaining integer, not of
+a judged piece of it. Where no digit stands past
+the second mantissa, the conversion is the old
+conversion, expression for expression. The
+reader's header and the file's header say the
+new design; the non-ASCII-digit refusal is
+untouched, in Swift's words as before.
+
+The honest result, plainly: both boundary
+fixtures still diverge, by the very values they
+diverged by before the keeper — the tiny
+fraction reads 4.9999999999999993e-29 against
+Swift's 5e-29, the 303-digit literal
+3.3178053590595647e+302 against Swift's
+3.317805359059565e+302. Nothing was forced home.
+What their standing proves is where the
+remaining shortfall lives: past the keeping, in
+the conversion itself — the pair's travel
+through the powers of ten at extreme scales
+rounds step by step where Swift rounds once,
+correctly. BOUNDARY.txt's number record now
+says so, and the two fixtures' headers with it.
+Stone 67's work is correct rounding of the
+exactly-held value at every scale, standing on
+this keeper.
+
+PRIMER gains a Stone 66 note in its Numbers
+section, prose only. The proof is the whole
+cascade on the final tree: the example suites
+61/61; the check gate byte-identical (checker
+47/47, primer 60/60, tutorial 86/86, fixtures
+104/104, boundary 2 noted); the front
+byte-identical in both modes across the whole
+corpus, the two number fixtures verified
+divergent on every run; the generated sweeps
+agreeing byte for byte (compile 300 programs,
+250 numbers, 200 texts; front 300 numbers, 200
+programs, 200 token soup; the bare sweeps in
+both pictures, cards 120/120); the bare
+translators byte-identical (bvfix 21/21 in both
+pictures, bare 19/19, the boundary divergent in
+barecompile in both pictures); the bare roads
+under emulation; and the bootstrap — the fixed
+point whole, S0 = S1 = S2 byte for byte across
+548 fixture runs, with the keeper now standing
+inside the front's own source the generations
+carry.
+
+A bench note, plainly: a service restart cut
+the first cascade batch during the tutorial
+gate; the gates after it were re-run from the
+top under a fresh log tag and passed whole, as
+at Stones 64 and 65. Every other result stands
+from its own completed log.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

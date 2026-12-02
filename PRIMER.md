@@ -104,6 +104,18 @@ words are `+`, `-`, `*`, and `/`, with parentheses to say
 what goes first, and a `-` in front of a number to negate
 it.
 
+(Stone 66. The front — the compiler written in Nifla
+itself — reads a number literal through an exact keeper:
+the digits are first held whole, as one integer of limbs
+at arbitrary precision, so a literal of any length is
+kept exactly as written, and the value is converted from
+the keeper, every digit taking part. The keeping is
+exact for every literal; at extreme scales the
+conversion can still land one ulp from the seed's
+correctly rounded reading — the number boundary
+recorded in `front-examples/BOUNDARY.txt`, and Stone
+67's to close.)
+
 ```nifla
 say 1 + 2 * 3
 say (1 + 2) * 3

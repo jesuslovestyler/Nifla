@@ -38,18 +38,32 @@
 # leg's generated sweep — the first generator to read
 # literals at these scales). The port's number reader
 # (numberFromDigits in selfhost/nifla-front.nifla)
-# keeps an exact whole-number mantissa while the
-# keeping is exact, carries the next digits as a
-# second, smaller mantissa, and scales the pair by
-# exact powers of ten with every step's rounding error
-# carried along (Dekker's two-product) — the design
-# Stone 47's header records, with its own warning:
-# this is not a proof for every conceivable pattern,
-# and a pattern found to miss by an ulp belongs here,
-# with its pattern named, never silently absorbed.
-# Two faces of the one shortfall are now known, both
-# irregular — a missing literal's neighbours usually
-# agree:
+# scales a mantissa pair by exact powers of ten with
+# every step's rounding error carried along (Dekker's
+# two-product) — the design Stone 47's header records,
+# with its own warning: this is not a proof for every
+# conceivable pattern, and a pattern found to miss by
+# an ulp belongs here, with its pattern named, never
+# silently absorbed.
+#
+# Stone 66 gave the reader the arbitrary-precision
+# keeper this record once said closing the boundary
+# would take: the literal's digits are held whole, as
+# one exact integer of limbs, however long the digit
+# string, and the conversion reads every digit back
+# from the keeper — the head mantissa accumulated
+# while the accumulation stays exact, the next
+# fifteen digits as the second mantissa, and every
+# digit past those folded into the pair's tail. No
+# digit is judged rather than kept any more. Both
+# fixtures below still diverge, by the very values
+# they diverged by before the keeper — so the
+# shortfall that remains stands past the keeping, in
+# the conversion itself: the pair's travel through
+# the powers of ten at extreme scales rounds step by
+# step where Swift rounds once, correctly. Two faces
+# of that one shortfall are known, both irregular —
+# a missing literal's neighbours usually agree:
 #
 #   * Short digit strings at extreme scales: a
 #     literal with one or two significant digits far
@@ -61,8 +75,8 @@
 #     the value overflows to infinity or underflows to
 #     zero, where the two agree again.
 #   * Very long digit strings (hundreds of digits),
-#     where the digits past the second mantissa are
-#     judged rather than kept: a rare ulp miss.
+#     whose exactly-kept tail still meets that same
+#     scaling: a rare ulp miss.
 #
 # The two fixtures below pin one instance of each
 # face. They diverge wherever the value is surfaced —
@@ -74,9 +88,10 @@
 # ulp at these scales, and run-check.sh asserts that
 # agreement for these two by their NUMBER BOUNDARY
 # mark, so a change on either side is caught either
-# way. Closing this boundary would take an
-# arbitrary-precision number reader; that is future
-# work, not a claim made here.
+# way. What closing this boundary takes now is
+# correct rounding of the exactly-held value at
+# every scale — Stone 67's work, standing on the
+# keeper Stone 66 built.
 
 boundary-tiny-fraction.nifla # NUMBER BOUNDARY: the literal 0.00000000000000000000000000005 — Swift reads 5e-29; the port reads 4.9999999999999993e-29, one ulp away.
 boundary-long-number.nifla # NUMBER BOUNDARY: a 303-digit literal — Swift reads 3.317805359059565e+302; the port reads 3.3178053590595647e+302, one ulp away.

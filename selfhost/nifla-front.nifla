@@ -133,18 +133,24 @@
 //     below), not by the self-host's digit fold and not by
 //     asnumber: the fold drifts on long digit strings, and
 //     asnumber refuses overflow where Swift's lexer reads a
-//     400-digit literal as the number inf. The reader keeps an
-//     exact whole-number mantissa while the keeping is exact,
-//     carries the next digits as a second, smaller mantissa,
-//     and scales the pair by exact powers of ten with every
-//     step's rounding error carried along (Dekker's
-//     two-product), never rounded away. It matches Swift's
-//     correctly rounded reading on the whole proved corpus
-//     and the fixture set in front-examples/; it is not a
-//     proof for every conceivable 17+-digit pattern — that
-//     would take arbitrary precision — and any pattern found
-//     to miss by an ulp belongs in front-examples/BOUNDARY.txt
-//     with its pattern named, never silently absorbed.
+//     400-digit literal as the number inf. The reader first
+//     keeps the digits whole in an exact keeper — the
+//     literal's integer held limb by limb at arbitrary
+//     precision (Stone 66) — and the conversion reads them
+//     back from the keeper: a first mantissa accumulated
+//     while the accumulation stays exact, the next digits
+//     as a second mantissa, every digit past those folded
+//     into the pair's tail, and the pair scaled by exact
+//     powers of ten with every step's rounding error
+//     carried along (Dekker's two-product), never rounded
+//     away. It matches Swift's correctly rounded reading on
+//     the whole proved corpus and the fixture set in
+//     front-examples/; the keeping is now exact for every
+//     pattern, and what can still miss — by an ulp, at
+//     extreme scales — is the scaling's own rounding, the
+//     ground Stone 67 stands on. Any pattern found to miss
+//     belongs in front-examples/BOUNDARY.txt with its
+//     pattern named, never silently absorbed.
 //   * Word characters: Swift takes any Unicode letter or
 //     number into a word. Since Stone 62 the language can
 //     ask a character for its code point (the `codepoint`
@@ -596,25 +602,107 @@ make scalePairPow10(h, l, e) {
     give head + tail
 }
 
+// The exact keeper (Stone 66): the digits of a number
+// literal held as one whole number of arbitrary size — a
+// list of limbs, each a whole number below 1,000,000,000
+// (ten to the ninth), least significant first, so the list
+// IS the integer the digits name, exactly, however many
+// digits there are. The building walks the digit text
+// once: the running value is multiplied by ten and the
+// next digit added, limb by limb, and every one of those
+// steps is exact — a limb times ten plus a carry stays
+// far below 2^53 — so no digit is rounded, shortened or
+// dropped on the way in. Before this stone the reader
+// kept two mantissas and judged the digits past the
+// second; now every digit written is a digit kept.
+make digitsToLimbs(digits) {
+    let limbs = [0]
+    let i = 0
+    while i < length(digits) {
+        let carry = digitVal(digits[i])
+        let j = 0
+        while j < length(limbs) {
+            let v = limbs[j] * 10 + carry
+            limbs[j] = leftover(v, 1000000000)
+            carry = wholediv(v, 1000000000)
+            j = j + 1
+        }
+        if carry > 0 {
+            append(limbs, carry)
+        }
+        i = i + 1
+    }
+    give limbs
+}
+
+// The keeper's digits, most significant first, peeled
+// back off the limbs one at a time — the building read
+// in reverse: the top limb is read by its own digit
+// count, every limb below it by nines. The written
+// literal's leading zeros are not in the keeper (they
+// add nothing to the integer) and so are not in this
+// list; the reader below accounts for them in its
+// exponent, as it always has — the head fold takes
+// them and the total counts them alike, so the
+// difference the exponent is built from is the same.
+make limbsToDigits(limbs) {
+    if length(limbs) == 1 {
+        if limbs[0] == 0 {
+            give [0]
+        }
+    }
+    let out = []
+    let idx = length(limbs) - 1
+    let limb = limbs[idx]
+    let k = 0
+    let tc = limb
+    while tc > 0 {
+        k = k + 1
+        tc = wholediv(tc, 10)
+    }
+    while idx >= 0 {
+        let p = pow10n(k - 1)
+        let d = wholediv(limb, p)
+        append(out, d)
+        limb = limb - d * p
+        k = k - 1
+        if k == 0 {
+            idx = idx - 1
+            if idx >= 0 {
+                limb = limbs[idx]
+                k = 9
+            }
+        }
+    }
+    give out
+}
+
 // A number built out of its digit text: `digits` is the whole
 // and fraction digits joined into one string, and `fracCount`
 // says how many of them stood after the decimal point, so the
-// value is digits × 10^(−fracCount) before the digits that
-// don't fit are accounted. The first mantissa is accumulated
-// while the accumulation stays exact — digits are taken while
-// m ≤ 900719925474098 before the step, so m*10+d stays under
-// 2^53 and exact; every digit not taken adds 1 to the
-// exponent. The next fifteen digits are accumulated the same
-// way into a second mantissa, held as the fraction f of one
-// unit in the first mantissa's last place, and the pair
-// (m, f) is scaled together by scalePairPow10, so the tail
-// is never rounded away against a head that was rounded the
-// other way. What remains beyond the second mantissa is
-// worth less than 1e-30 of the whole and cannot move the
-// result; a pattern that still misses belongs in
+// value is digits × 10^(−fracCount). The digits are first
+// kept exactly, whole, in the keeper above (Stone 66), and
+// the conversion below reads them back from the keeper —
+// never from the text, and never a shortened copy. The
+// first mantissa is accumulated while the accumulation
+// stays exact — digits are taken while m ≤ 900719925474098
+// before the step, so m*10+d stays under 2^53 and exact;
+// every digit not taken adds 1 to the exponent. The next
+// fifteen digits are accumulated the same way into a
+// second mantissa, and every digit past those is folded
+// into the tail from its far end, each one divided by
+// ten once more than the one after it, so the tail the
+// pair carries is the fraction of the whole remaining
+// integer, not of a judged piece of it. The pair (m, f)
+// is scaled together by scalePairPow10, so the tail is
+// never rounded away against a head that was rounded the
+// other way. What can still miss is the scaling itself —
+// the pair's travel through the powers of ten at extreme
+// scales — and a pattern that misses belongs in
 // front-examples/BOUNDARY.txt with its pattern named.
 make numberFromDigits(digits, fracCount) {
-    let total = length(digits)
+    let kept = limbsToDigits(digitsToLimbs(digits))
+    let total = length(kept)
     let m = 0
     let taken = 0
     let i = 0
@@ -629,7 +717,7 @@ make numberFromDigits(digits, fracCount) {
             }
         }
         if taking {
-            m = m * 10 + digitVal(digits[i])
+            m = m * 10 + kept[i]
             taken = taken + 1
             i = i + 1
         }
@@ -647,16 +735,29 @@ make numberFromDigits(digits, fracCount) {
             }
         }
         if taking {
-            m2 = m2 * 10 + digitVal(digits[i])
+            m2 = m2 * 10 + kept[i]
             taken2 = taken2 + 1
             i = i + 1
         }
     }
     let eMain = (total - taken) - fracCount
-    if m2 == 0 {
+    if i >= total {
+        if m2 == 0 {
+            give scalePow10(m, eMain)
+        }
+        give scalePairPow10(m, m2 / pow10n(taken2), eMain)
+    }
+    let g = 0
+    let j = total - 1
+    while j >= i {
+        g = (g + kept[j]) / 10
+        j = j - 1
+    }
+    let f = (m2 + g) / pow10n(taken2)
+    if f == 0 {
         give scalePow10(m, eMain)
     }
-    give scalePairPow10(m, m2 / pow10n(taken2), eMain)
+    give scalePairPow10(m, f, eMain)
 }
 
 // ---------- the lexer ----------

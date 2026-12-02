@@ -95,6 +95,19 @@ pair of braces `{ }` belongs to that stretch of the
 program and is not seen outside it; a name made by `make`
 (a function, below) belongs to the whole program.
 
+A name begins with a letter or `_`, and goes on with
+letters, digits, and `_`. Letter and digit mean the
+whole table of the world's writing: the front
+classifies each character by its code point, as the
+seed does (Stone 64), so a name may be written in any
+script — Greek, CJK, Arabic — and is read the same
+way at every door. One writing stands apart, recorded
+in `front-examples/BOUNDARY.txt`: a name written with
+a character that stands on more than one code point —
+a letter and its accent written apart — which the
+front reads as no letter at all, where the seed reads
+it by its first point.
+
 ### Numbers
 
 Numbers are the language's counting and measuring values.
@@ -118,6 +131,15 @@ is exact — so the front's reading matches the seed's
 correctly rounded reading at every scale, and the
 number boundary that stood in
 `front-examples/BOUNDARY.txt` is closed.)
+
+A number is written with the digits 0 to 9 and at
+most one `.`. The lexer gathers any character the
+table counts as a number into a number's writing, so
+a literal whose digits come from another script is
+gathered too — and refused in plain words, in the
+seed's own words: "I couldn't read '…' as a number."
+No value in the language answers to such a writing
+(Stone 64).
 
 ```nifla
 say 1 + 2 * 3
@@ -808,6 +830,16 @@ expected words exactly, every smoke value and
 every refusal — so the pair is proved not only
 at the doors where it was given, but through
 the chain that builds the compiler itself.)
+
+(Stone 68. The set the code-point words opened
+stands closed: the boundary list in
+`front-examples/BOUNDARY.txt` is empty, every
+fixture agreeing with the seed byte for byte, and
+this section and the Numbers section record the
+language as it now stands. The one residue the
+Stone 64 note names stands recorded in that file
+still — unfixtured, unfixed, and not claimed
+closed.)
 
 ```nifla-bare
 say codepoint("α")

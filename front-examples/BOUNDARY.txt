@@ -59,3 +59,52 @@
 #
 # No fixture stands listed below: the list is empty,
 # and every fixture must match byte for byte.
+#
+# The set closes — Stone 68. This file (Stone 47)
+# recorded where the front — the compiler written in
+# Nifla itself — was known to read the written word
+# differently from the seed. Two fields stood on it
+# when the set opened: the characters a name may be
+# written in, and the value a number literal reads
+# to. They came home in order:
+#
+# Stones 62–63 gave the language its code-point
+# words — codepoint and ascharacter — first at the
+# hosted doors, then on bare metal with the same
+# reckoning and the same refusals, so what a
+# character is could at last be said in the language
+# itself.
+#
+# Stone 64 put the words to work in the front's own
+# lexer: names are classified by code-point range
+# tables covering the whole table of letters and
+# numbers, and a number written with another
+# script's digits is refused in the seed's own
+# words. The character boundary closed; its three
+# fixtures came home.
+#
+# Stone 65 re-proved the bootstrap with the words
+# inside the language: both generations of the
+# compiler carry the pair byte for byte, and the
+# program built from the second generation's
+# translation answers as the hosted doors do.
+#
+# Stone 66 gave the number reader its exact keeper:
+# every digit of a literal is held whole, at
+# arbitrary precision, exactly as written.
+#
+# Stone 67 made the conversion from that keeper
+# round correctly — once, on the exact value, at
+# every scale — and the number boundary closed; its
+# two fixtures came home.
+#
+# The fixture list stands empty, as it has stood
+# since Stone 67: every fixture in front-examples/
+# must match the seed byte for byte, and every
+# proof reads "boundary 0 noted". One residue
+# stands recorded above, exactly as it stood: a
+# name written with a character standing on more
+# than one code point still diverges. It is
+# unfixtured, unfixed, and not claimed closed — it
+# stands as this record leaves it, for a future
+# stone if one is ever called to it.

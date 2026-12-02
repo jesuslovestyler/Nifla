@@ -6014,6 +6014,82 @@ assignment style the rest of the front uses, which
 keeps the warnings' volume at 64,102 bytes, below
 where Stone 66 stood (64,765).
 
+## Stone 68 — the record closed
+
+This stone changes no word of the language. It
+closes the set Stones 62–67 built: the boundary
+record brought to its close, the Primer brought
+current, and the whole cascade run once more on
+the final tree.
+
+`front-examples/BOUNDARY.txt` gains its closing
+narrative. The file (Stone 47) recorded where the
+front was known to read the written word
+differently from the seed; two fields stood on it
+when the set opened — the characters a name may be
+written in, and the value a number literal reads
+to — and the narrative walks how each piece came
+home: the code-point words (Stones 62–63), the
+front's whole-table classification and the
+non-ASCII-digit refusal (Stone 64), the bootstrap
+re-proved with the words inside the language
+(Stone 65), the exact keeper (Stone 66), and
+correct rounding at every scale (Stone 67). The
+fixture list stands empty, as it has stood since
+Stone 67, and every proof reads "boundary 0
+noted". One residue stands recorded exactly as it
+stood: a name written with a character standing on
+more than one code point still diverges. It is
+unfixtured, unfixed, and not claimed closed — the
+record leaves it for a future stone if one is ever
+called to it.
+
+PRIMER gains prose only, so its counts stand as
+they stood. The `let` section now says what a name
+may be written in: a letter or `_` first, then
+letters, digits, and `_` — letter and digit
+meaning the whole table of the world's writing
+since Stone 64, a name in any script read the same
+at every door — with the one residue named. The
+Numbers section now says how a number is written:
+the digits 0 to 9 and at most one `.`, and a
+literal whose digits come from another script
+gathered by the lexer and refused in the seed's
+own words. The code-point section gains a Stone
+68 note recording the set closed, the residue
+standing.
+
+The proof is the whole cascade on the final tree,
+every count as the set left it: run_tests 61/61;
+the check gate byte-identical (checker 47/47,
+primer 60/60, tutorial 86/86, fixtures 104/104,
+boundary 0 noted); the front byte-identical in
+both modes across the whole corpus, fixtures
+104/104 with no divergent entries; the generated
+sweeps agreeing byte for byte (compile 300
+programs, 250 numbers, 200 texts; front 300
+numbers, 200 programs, 200 token soup; the bare
+sweeps in both pictures, cards 120/120); the bare
+translators and validator byte-identical (bvfix
+21/21 in both pictures, bare 19/19, boundary 0
+noted); the bare roads under emulation; and the
+bootstrap — the fixed point whole, S0 = S1 = S2
+byte for byte across 548 fixture runs, the front's
+own source identical in every mode, the Stone 65
+code-point step passing.
+
+Two bench notes, plainly. The first bootstrap run
+was cut short by a bench restart some five minutes
+in, its log ending mid-build with no verdict; the
+gate was re-run whole under a fresh tag and passed
+whole. And run-front.sh's closing caption still
+carries Stone 49's frozen words, "boundary 2
+noted" — a caption written into the script at
+Stone 49, not a count: every live ledger in the
+same run — the check gate, the front lexer, the
+front parser, the bare roads — reads "boundary 0
+noted", as each has since Stone 67.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

@@ -1,13 +1,11 @@
-// A boundary fixture — see BOUNDARY.txt, the number
-// boundary. A tiny fraction: one significant digit at
-// a deep scale. The digit is kept exactly (Stone 66's
-// keeper); the miss is in the scaling that carries
-// it down. Swift reads the literal below as 5e-29;
-// the Nifla-written reader reads
-// 4.9999999999999993e-29, one ulp lower — so the
-// token dump, the tree dump and the generated Swift
-// disagree on the number, while the check verdict
-// agrees (both sides accept: no verdict reads a
-// value that finely).
+// A number that once pinned the number boundary — see
+// BOUNDARY.txt. A tiny fraction: one significant digit
+// at a deep scale. The reader once scaled its mantissa
+// pair down to this scale step by step and landed one
+// ulp low — 4.9999999999999993e-29 against Swift's
+// 5e-29. Since Stone 67 the conversion rounds the
+// exactly-kept value once, correctly, and the token
+// dump, the tree dump and the generated Swift agree
+// with Swift's reading.
 let x = 0.00000000000000000000000000005
 say x

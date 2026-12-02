@@ -5916,6 +5916,104 @@ top under a fresh log tag and passed whole, as
 at Stones 64 and 65. Every other result stands
 from its own completed log.
 
+## Stone 67 — correct rounding at every scale
+
+Stone 66 built the keeper and named what was left:
+the exactly-held value still had to be rounded
+correctly when it was converted. This stone is that
+rounding, and it closes the number boundary.
+
+The conversion (`numberFromDigits` in
+selfhost/nifla-front.nifla) no longer scales a
+mantissa pair through the powers of ten. The value
+of a literal is the exact fraction the written
+digits name — the keeper's integer over
+10^fracCount — and the conversion rounds that
+fraction once, the way Swift's `Double(text)`
+rounds. The binary exponent is found by exact limb
+comparison (`limbsFloorLog2`: a decimal estimate
+walked to the truth by shifted comparisons that
+never round). The significand is the exact fraction
+scaled by a power of two and rounded to a whole
+number at 53 bits, ties to even (`limbsRoundScaled`:
+the quotient found bit by bit against shifted
+copies of the denominator, the remainder compared
+against half the denominator — the one rounding in
+the whole conversion, done once, on the exact
+value). The final scaling by a power of two is
+exact (`scalePow2`), so nothing before or after
+that rounding loses a digit or a bit. Down among
+the subnormals the fraction is rounded at the
+2^-1074 quantum instead; a value past the top
+rounds to inf, and one too small to reach half of
+the smallest subnormal rounds to zero, as Swift's
+reading does. The pair machinery the old conversion
+stood on (`scalePairPow10` and its two-product
+helpers) and the keeper's digit peel
+(`limbsToDigits`) are gone; the keeper itself, the
+reader's signature, and every refusal wording —
+Stone 64's non-ASCII-digit refusal among them —
+are untouched.
+
+Both fixtures come home. The tiny fraction reads
+5e-29, the 303-digit literal
+3.317805359059565e+302 — Swift's values, byte for
+byte in the token dump, the tree dump and the
+generated Swift, and in the bare translators'
+assembly in both pictures. They stand in
+front-examples/ as ordinary fixtures now, and
+BOUNDARY.txt's list stands empty: its number
+record is a closure, and every proof that reports
+a boundary count reports "boundary 0 noted". What
+stands recorded there still, unfixtured by design,
+is the character residue — a name written with a
+character that stands on more than one code point
+diverges — which is Stone 68's ground, not this
+stone's. Before the tree was touched, the design
+was prototyped against a correctly rounded oracle
+over some seven thousand adversarial digit strings
+— the two fixtures, exact halfway cases at the
+subnormal quantum and at the overflow midpoint,
+2^53 ties, hundred-digit strings, deep-subnormal
+and overflow country — with no miss; the built
+front was then probed the same way.
+
+PRIMER's Numbers note now records the closing,
+prose only. The proof is the whole cascade on the
+final tree: the example suites 61/61; the check
+gate byte-identical (checker 47/47, primer 60/60,
+tutorial 86/86, fixtures 104/104, boundary 0
+noted); the front byte-identical in both modes
+across the whole corpus, fixtures 104/104 with no
+divergent entries; the generated sweeps agreeing
+byte for byte (compile 300 programs, 250 numbers,
+200 texts; front 300 numbers, 200 programs, 200
+token soup; the bare sweeps in both pictures,
+cards 120/120); the bare translators and validator
+byte-identical (bvfix 21/21 in both pictures, bare
+19/19, boundary 0 noted); the bare roads under
+emulation; and the bootstrap — the fixed point
+whole, S0 = S1 = S2 byte for byte across 548
+fixture runs, the front's own source identical in
+every mode, the Stone 65 code-point step passing
+with the new conversion inside the front's own
+source the generations carry.
+
+Two bench notes, plainly. The exact conversion
+costs more per literal than the pair scaling did,
+and the gates that put the front over its own
+source feel it: the first bootstrap run outran the
+cascade driver's thirty-minute budget after every
+mode had compared equal, and the gate was re-run
+whole under a fresh tag and passed. And the front's
+generated Swift stands near a pipe's width of
+compiler warnings — the seed's captured-output
+compiles wedge when the warnings pass 64 KiB — so
+two of the new functions are written in the
+assignment style the rest of the front uses, which
+keeps the warnings' volume at 64,102 bytes, below
+where Stone 66 stood (64,765).
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

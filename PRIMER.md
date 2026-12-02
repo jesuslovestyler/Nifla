@@ -109,12 +109,15 @@ itself — reads a number literal through an exact keeper:
 the digits are first held whole, as one integer of limbs
 at arbitrary precision, so a literal of any length is
 kept exactly as written, and the value is converted from
-the keeper, every digit taking part. The keeping is
-exact for every literal; at extreme scales the
-conversion can still land one ulp from the seed's
-correctly rounded reading — the number boundary
-recorded in `front-examples/BOUNDARY.txt`, and Stone
-67's to close.)
+the keeper, every digit taking part. Stone 67. The
+conversion rounds that exact value once, correctly: the
+binary exponent is found by exact comparison, the
+significand is rounded from the exact fraction with
+ties to even, and the final scaling by a power of two
+is exact — so the front's reading matches the seed's
+correctly rounded reading at every scale, and the
+number boundary that stood in
+`front-examples/BOUNDARY.txt` is closed.)
 
 ```nifla
 say 1 + 2 * 3

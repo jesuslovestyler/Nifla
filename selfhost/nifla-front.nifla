@@ -136,21 +136,21 @@
 //     400-digit literal as the number inf. The reader first
 //     keeps the digits whole in an exact keeper — the
 //     literal's integer held limb by limb at arbitrary
-//     precision (Stone 66) — and the conversion reads them
-//     back from the keeper: a first mantissa accumulated
-//     while the accumulation stays exact, the next digits
-//     as a second mantissa, every digit past those folded
-//     into the pair's tail, and the pair scaled by exact
-//     powers of ten with every step's rounding error
-//     carried along (Dekker's two-product), never rounded
-//     away. It matches Swift's correctly rounded reading on
-//     the whole proved corpus and the fixture set in
-//     front-examples/; the keeping is now exact for every
-//     pattern, and what can still miss — by an ulp, at
-//     extreme scales — is the scaling's own rounding, the
-//     ground Stone 67 stands on. Any pattern found to miss
-//     belongs in front-examples/BOUNDARY.txt with its
-//     pattern named, never silently absorbed.
+//     precision (Stone 66) — and the conversion (Stone 67)
+//     rounds that exact value to a Double once, correctly:
+//     the value is the exact fraction digits / 10^fracCount,
+//     its binary exponent is found by exact limb comparison,
+//     its significand is rounded from the exact fraction at
+//     53 bits with ties to even (at the 2^-1074 quantum down
+//     among the subnormals), and the final scaling by a
+//     power of two is exact, so no step before the one
+//     rounding loses a digit or a bit. It matches Swift's
+//     correctly rounded reading on the whole proved corpus
+//     and the fixture set in front-examples/, at every
+//     scale; the number boundary that stood in
+//     front-examples/BOUNDARY.txt is closed. Any pattern
+//     found to miss belongs in front-examples/BOUNDARY.txt
+//     with its pattern named, never silently absorbed.
 //   * Word characters: Swift takes any Unicode letter or
 //     number into a word. Since Stone 62 the language can
 //     ask a character for its code point (the `codepoint`
@@ -473,10 +473,10 @@ make nameIndex(names, name) {
 
 // ---------- the number reader ----------
 
-// 10^k, for a small whole k (0 to 22 in every use here). Each
-// power up to 10^22 is a whole number a Double holds exactly,
-// and each step multiplies by ten exactly, so the power this
-// gives back is exact.
+// 10^k, for a small whole k (0 to 5 in every use here — the
+// rest of a power of ten taken in chunks of 10^6). Each step
+// multiplies by ten exactly, so the power this gives back
+// is exact.
 make pow10n(k) {
     let p = 1
     let i = 0
@@ -487,119 +487,274 @@ make pow10n(k) {
     give p
 }
 
-// x scaled by 10^e, the brief's way: while e is 22 or more,
-// multiply by 1e22 and take 22 off e; then multiply by the
-// remaining exact power (e at most 21). Downward the same,
-// dividing. Overflow on the way up gives inf, as Swift's
-// reading of an enormous literal does.
-make scalePow10(x, e) {
+// 2^k, for a small whole k (0 to 53 in every use here).
+// Each step doubles exactly, so the power is exact.
+make pow2n(k) {
+    let p = 1
+    let i = 0
+    while i < k {
+        p = p * 2
+        i = i + 1
+    }
+    give p
+}
+
+// x scaled by 2^s, in chunks of 2^22: every chunk is an
+// exact power of two, and scaling by a power of two never
+// rounds — the significand is untouched, only the exponent
+// moves — so the travel is exact at every step, up and
+// down, into the subnormals as far as the final value is
+// one a Double can hold. Overflow on the way up gives inf,
+// as Swift's reading of an enormous literal does.
+make scalePow2(x, s) {
     let v = x
-    let ee = e
-    let p22 = pow10n(22)
-    while ee >= 22 {
-        v = v * p22
-        ee = ee - 22
+    let rest = s
+    while rest >= 22 {
+        v = v * 4194304
+        rest = rest - 22
     }
-    if ee > 0 {
-        v = v * pow10n(ee)
+    if rest > 0 {
+        v = v * pow2n(rest)
     }
-    while ee <= -22 {
-        v = v / p22
-        ee = ee + 22
+    while rest <= -22 {
+        v = v / 4194304
+        rest = rest + 22
     }
-    if ee < 0 {
-        v = v / pow10n(0 - ee)
+    if rest < 0 {
+        v = v / pow2n(0 - rest)
     }
     give v
 }
 
-// Splitting a number into a head and a tail that add back to
-// it exactly (Veltkamp's split, the constant 2^27 + 1), and
-// the exact product of two numbers as a head and a tail
-// (Dekker's two-product): prod.hi is the rounded product and
-// prod.lo is its exact error, so hi + lo is the true product.
-// The number reader scales by pairs like these so that no
-// step's rounding is ever lost — a rounded head with its
-// error carried along, never a rounded head alone.
-make splitNum(x) {
-    let c = 134217729 * x
-    let hi = c - (c - x)
-    give { hi: hi, lo: x - hi }
+// ---------- exact limb arithmetic ----------
+//
+// The conversion below works on limb lists in the keeper's
+// own shape: whole numbers below 1,000,000,000, least
+// significant first, no dead zero limbs on top (the value
+// zero is the single limb [0]). Every step is exact in
+// Double arithmetic: a limb times a factor of at most
+// 2^22, plus the carry that step can raise, stays far
+// below 2^53, and a subtraction borrows in whole limbs.
+// Nothing in this section ever rounds.
+
+// A limb list with its dead top limbs taken off, so the
+// length tells the size truthfully.
+make limbsTrim(limbs) {
+    let going = true
+    while going {
+        if length(limbs) <= 1 {
+            going = false
+        }
+        if going {
+            if limbs[length(limbs) - 1] == 0 {
+                removeat(limbs, length(limbs) - 1)
+            } else {
+                going = false
+            }
+        }
+    }
+    give limbs
 }
 
-make twoProduct(a, b) {
-    let p = a * b
-    let sa = splitNum(a)
-    let sb = splitNum(b)
-    let err = ((sa.hi * sb.hi - p) + sa.hi * sb.lo + sa.lo * sb.hi) + sa.lo * sb.lo
-    give { hi: p, lo: err }
+// A limb list times a small whole factor (at most 2^22 in
+// every use here: 10^6 and the powers of two).
+make limbsMulSmall(limbs, s) {
+    let out = []
+    let carry = 0
+    let i = 0
+    while i < length(limbs) {
+        let v = limbs[i] * s + carry
+        append(out, leftover(v, 1000000000))
+        carry = wholediv(v, 1000000000)
+        i = i + 1
+    }
+    while carry > 0 {
+        append(out, leftover(carry, 1000000000))
+        carry = wholediv(carry, 1000000000)
+    }
+    give limbsTrim(out)
 }
 
-// The pair (h, l) — h the head, l its small correction, the
-// two together worth h + l — scaled by 10^e, pair-corrected
-// at every chunk: a multiply carries the product's exact
-// error into the tail, a divide carries the division's exact
-// remainder (found through the two-product of the quotient)
-// into the tail. While the head stays in the wide safe band
-// between 1e-290 and 1e290 every one of those steps is
-// exact-headed; outside the band — a value within reach of
-// overflow, or down among the subnormals — the remaining
-// scale is applied plainly, and a literal whose true value
-// lives out there can miss Swift's reading in its last ulps.
-// No literal in the corpus or the fixtures lives out there.
-make scalePairPow10(h, l, e) {
-    let head = h
-    let tail = l
-    let ee = e
-    let p22 = pow10n(22)
-    let safeHi = scalePow10(1, 290)
-    let safeLo = scalePow10(1, -290)
-    while ee >= 22 {
-        if head > safeHi {
-            give scalePow10(head + tail, ee)
-        }
-        let tp = twoProduct(head, p22)
-        tail = tail * p22 + tp.lo
-        head = tp.hi
-        ee = ee - 22
+// A limb list shifted left by s bits — times 2^s, exactly,
+// in chunks of 2^22.
+make limbsShiftLeft(limbs, s) {
+    let out = limbs
+    let rest = s
+    while rest >= 22 {
+        out = limbsMulSmall(out, 4194304)
+        rest = rest - 22
     }
-    if ee > 0 {
-        let p = pow10n(ee)
-        if head <= safeHi {
-            let tp = twoProduct(head, p)
-            tail = tail * p + tp.lo
-            head = tp.hi
+    if rest > 0 {
+        out = limbsMulSmall(out, pow2n(rest))
+    }
+    give out
+}
+
+// Two limb lists compared: -1, 0 or 1, as the first is
+// smaller than, equal to, or greater than the second.
+make limbsCmp(a, b) {
+    let result = 0
+    let decided = false
+    if length(a) < length(b) {
+        result = -1
+        decided = true
+    }
+    if decided == false {
+        if length(a) > length(b) {
+            result = 1
+            decided = true
+        }
+    }
+    let i = length(a) - 1
+    while decided == false {
+        if i < 0 {
+            decided = true
+        }
+        if decided == false {
+            if a[i] < b[i] {
+                result = -1
+                decided = true
+            }
+            if decided == false {
+                if a[i] > b[i] {
+                    result = 1
+                    decided = true
+                }
+            }
+            i = i - 1
+        }
+    }
+    give result
+}
+
+// a - b, for limb lists with a at least b.
+make limbsSub(a, b) {
+    let out = []
+    let borrow = 0
+    let i = 0
+    while i < length(a) {
+        let bv = 0
+        if i < length(b) {
+            bv = b[i]
+        }
+        let v = a[i] - bv - borrow
+        if v < 0 {
+            v = v + 1000000000
+            borrow = 1
         } else {
-            head = scalePow10(head + tail, ee)
-            tail = 0
+            borrow = 0
         }
-        ee = 0
+        append(out, v)
+        i = i + 1
     }
-    while ee <= -22 {
-        if head < safeLo {
-            give scalePow10(head + tail, ee)
-        }
-        let q = head / p22
-        let tp = twoProduct(q, p22)
-        let r = (head - tp.hi) - tp.lo
-        tail = (r + tail) / p22
-        head = q
-        ee = ee + 22
+    give limbsTrim(out)
+}
+
+// How many decimal digits a limb list's number has.
+make limbsDigitCount(limbs) {
+    let k = 0
+    let tc = limbs[length(limbs) - 1]
+    while tc > 0 {
+        k = k + 1
+        tc = wholediv(tc, 10)
     }
-    if ee < 0 {
-        let p = pow10n(0 - ee)
-        if head >= safeLo {
-            let q = head / p
-            let tp = twoProduct(q, p)
-            let r = (head - tp.hi) - tp.lo
-            tail = (r + tail) / p
-            head = q
+    give (length(limbs) - 1) * 9 + k
+}
+
+// 10^k as a limb list, built in chunks of 10^6.
+make limbsPow10(k) {
+    let out = [1]
+    let rest = k
+    while rest >= 6 {
+        out = limbsMulSmall(out, 1000000)
+        rest = rest - 6
+    }
+    if rest > 0 {
+        out = limbsMulSmall(out, pow10n(rest))
+    }
+    give out
+}
+
+// p compared against q × 2^e, with neither side's value
+// ever rounded: the shift is exact limb arithmetic.
+make limbsCmpShifted(p, q, e) {
+    if e >= 0 {
+        give limbsCmp(p, limbsShiftLeft(q, e))
+    }
+    give limbsCmp(limbsShiftLeft(p, 0 - e), q)
+}
+
+// The whole number e with 2^e ≤ p/q < 2^(e+1) — the binary
+// exponent of the exact fraction p/q. The decimal digit
+// counts give an estimate within a few (the difference of
+// the counts, times log2(10) in whole arithmetic), and the
+// exact shifted comparisons walk it to the truth.
+make limbsFloorLog2(p, q) {
+    let d = limbsDigitCount(p) - limbsDigitCount(q)
+    let e = 0
+    if d >= 0 {
+        e = wholediv(d * 3321928, 1000000)
+    } else {
+        e = 0 - wholediv((0 - d) * 3321928, 1000000)
+    }
+    let walking = true
+    while walking {
+        if limbsCmpShifted(p, q, e) < 0 {
+            e = e - 1
         } else {
-            head = scalePow10(head + tail, ee)
-            tail = 0
+            walking = false
         }
     }
-    give head + tail
+    walking = true
+    while walking {
+        if limbsCmpShifted(p, q, e + 1) >= 0 {
+            e = e + 1
+        } else {
+            walking = false
+        }
+    }
+    give e
+}
+
+// The exact fraction p/q, scaled by 2^t and rounded to a
+// whole number, ties to even — the one rounding in the
+// whole conversion, done once, on the exact value. The
+// quotient is found bit by bit against shifted copies of
+// the denominator (the calls below keep it under 2^54),
+// and what is left over is compared against half the
+// denominator: more rounds up, less stays, exactly half
+// rounds to the even neighbour. The result is a whole
+// number a Double holds exactly.
+make limbsRoundScaled(p, q, t) {
+    let num = p
+    let den = q
+    if t >= 0 {
+        num = limbsShiftLeft(p, t)
+    } else {
+        den = limbsShiftLeft(q, 0 - t)
+    }
+    let m = 0
+    let r = num
+    let i = 53
+    while i >= 0 {
+        let shifted = limbsShiftLeft(den, i)
+        if limbsCmp(r, shifted) >= 0 {
+            r = limbsSub(r, shifted)
+            m = m + pow2n(i)
+        }
+        i = i - 1
+    }
+    let twice = limbsMulSmall(r, 2)
+    let c = limbsCmp(twice, den)
+    if c > 0 {
+        m = m + 1
+    }
+    if c == 0 {
+        if leftover(m, 2) == 1 {
+            m = m + 1
+        }
+    }
+    give m
 }
 
 // The exact keeper (Stone 66): the digits of a number
@@ -635,129 +790,58 @@ make digitsToLimbs(digits) {
     give limbs
 }
 
-// The keeper's digits, most significant first, peeled
-// back off the limbs one at a time — the building read
-// in reverse: the top limb is read by its own digit
-// count, every limb below it by nines. The written
-// literal's leading zeros are not in the keeper (they
-// add nothing to the integer) and so are not in this
-// list; the reader below accounts for them in its
-// exponent, as it always has — the head fold takes
-// them and the total counts them alike, so the
-// difference the exponent is built from is the same.
-make limbsToDigits(limbs) {
-    if length(limbs) == 1 {
-        if limbs[0] == 0 {
-            give [0]
-        }
-    }
-    let out = []
-    let idx = length(limbs) - 1
-    let limb = limbs[idx]
-    let k = 0
-    let tc = limb
-    while tc > 0 {
-        k = k + 1
-        tc = wholediv(tc, 10)
-    }
-    while idx >= 0 {
-        let p = pow10n(k - 1)
-        let d = wholediv(limb, p)
-        append(out, d)
-        limb = limb - d * p
-        k = k - 1
-        if k == 0 {
-            idx = idx - 1
-            if idx >= 0 {
-                limb = limbs[idx]
-                k = 9
-            }
-        }
-    }
-    give out
-}
 
 // A number built out of its digit text: `digits` is the whole
 // and fraction digits joined into one string, and `fracCount`
 // says how many of them stood after the decimal point, so the
-// value is digits × 10^(−fracCount). The digits are first
-// kept exactly, whole, in the keeper above (Stone 66), and
-// the conversion below reads them back from the keeper —
-// never from the text, and never a shortened copy. The
-// first mantissa is accumulated while the accumulation
-// stays exact — digits are taken while m ≤ 900719925474098
-// before the step, so m*10+d stays under 2^53 and exact;
-// every digit not taken adds 1 to the exponent. The next
-// fifteen digits are accumulated the same way into a
-// second mantissa, and every digit past those is folded
-// into the tail from its far end, each one divided by
-// ten once more than the one after it, so the tail the
-// pair carries is the fraction of the whole remaining
-// integer, not of a judged piece of it. The pair (m, f)
-// is scaled together by scalePairPow10, so the tail is
-// never rounded away against a head that was rounded the
-// other way. What can still miss is the scaling itself —
-// the pair's travel through the powers of ten at extreme
-// scales — and a pattern that misses belongs in
-// front-examples/BOUNDARY.txt with its pattern named.
+// value is the digits' integer divided by 10^fracCount. The
+// digits are first kept exactly, whole, in the keeper above
+// (Stone 66), and the conversion (Stone 67) rounds that exact
+// fraction to a Double ONCE, correctly, the way Swift's
+// Double(text) rounds: the binary exponent is found by exact
+// comparison, the significand is the exact fraction scaled
+// and rounded at 53 bits with ties to even (limbsRoundScaled
+// above), and the scaling back by a power of two is exact.
+// Down among the subnormals the quantum is 2^-1074 and the
+// fraction is rounded at that scale instead. A value past
+// the top rounds to inf, and one too small to reach half of
+// the smallest subnormal rounds to zero, as Swift's reading
+// does. No step before the one rounding ever loses a digit
+// or a bit, so the reading agrees with Swift's at every
+// scale — the number boundary is closed.
 make numberFromDigits(digits, fracCount) {
-    let kept = limbsToDigits(digitsToLimbs(digits))
-    let total = length(kept)
-    let m = 0
-    let taken = 0
-    let i = 0
-    let taking = true
-    while taking {
-        if i >= total {
-            taking = false
+    let limbs = digitsToLimbs(digits)
+    let result = 0
+    let isZero = false
+    if length(limbs) == 1 {
+        if limbs[0] == 0 {
+            isZero = true
         }
-        if taking {
-            if m > 900719925474098 {
-                taking = false
+    }
+    if isZero == false {
+        let q = limbsPow10(fracCount)
+        let e = limbsFloorLog2(limbs, q)
+        if e >= 1024 {
+            result = scalePow2(4503599627370496, 972)
+        } else {
+            if e >= -1022 {
+                let m = limbsRoundScaled(limbs, q, 52 - e)
+                if m == 9007199254740992 {
+                    m = 4503599627370496
+                    e = e + 1
+                }
+                if e > 1023 {
+                    result = scalePow2(4503599627370496, 972)
+                } else {
+                    result = scalePow2(m, e - 52)
+                }
+            } else {
+                let mSub = limbsRoundScaled(limbs, q, 1074)
+                result = scalePow2(mSub, -1074)
             }
         }
-        if taking {
-            m = m * 10 + kept[i]
-            taken = taken + 1
-            i = i + 1
-        }
     }
-    let m2 = 0
-    let taken2 = 0
-    taking = true
-    while taking {
-        if i >= total {
-            taking = false
-        }
-        if taking {
-            if taken2 >= 15 {
-                taking = false
-            }
-        }
-        if taking {
-            m2 = m2 * 10 + kept[i]
-            taken2 = taken2 + 1
-            i = i + 1
-        }
-    }
-    let eMain = (total - taken) - fracCount
-    if i >= total {
-        if m2 == 0 {
-            give scalePow10(m, eMain)
-        }
-        give scalePairPow10(m, m2 / pow10n(taken2), eMain)
-    }
-    let g = 0
-    let j = total - 1
-    while j >= i {
-        g = (g + kept[j]) / 10
-        j = j - 1
-    }
-    let f = (m2 + g) / pow10n(taken2)
-    if f == 0 {
-        give scalePow10(m, eMain)
-    }
-    give scalePairPow10(m, f, eMain)
+    give result
 }
 
 // ---------- the lexer ----------

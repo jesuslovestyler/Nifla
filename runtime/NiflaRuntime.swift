@@ -329,6 +329,7 @@ let builtinTools: [String: BuiltinDef] = [
     "astext": BuiltinDef(params: ["bytes"], example: "astext(block)"),
     "codepoint": BuiltinDef(params: ["character"], example: "codepoint(\"α\")"),
     "ascharacter": BuiltinDef(params: ["point"], example: "ascharacter(945)"),
+    "codepoints": BuiltinDef(params: ["text"], example: "codepoints(\"α\")"),
     "wholediv": BuiltinDef(params: ["first", "second"], example: "wholediv(17, 5)"),
     "leftover": BuiltinDef(params: ["first", "second"], example: "leftover(17, 5)"),
     "rounddown": BuiltinDef(params: ["value"], example: "rounddown(3.5)"),
@@ -1338,6 +1339,21 @@ final class Machine {
                 throw NiflaError(line: line, message: "No character stands at the code point \(formatNumber(number)). Code points run from 0 to 1114111, and the numbers from 55296 to 57343 never stand alone as characters.")
             }
             return .text(String(Character(Unicode.Scalar(UInt32(number))!)))
+
+        case "codepoints":
+            // Stone 70: every code point of a text, in
+            // order — the whole list of points, where
+            // 'codepoint' could give only one. Any text
+            // answers, long or short: a character
+            // written with more than one point (a letter
+            // and its accent standing apart) gives all
+            // of its points, and empty text gives an
+            // empty list. Nothing is refused but a
+            // value that is not text at all.
+            guard case .text(let text) = args[0] else {
+                throw NiflaError(line: line, message: "'codepoints' needs some text to read the code points of, but it was given \(args[0].described).")
+            }
+            return .list(NiflaList(items: text.unicodeScalars.map { Value.number(Double($0.value)) }))
 
         case "wholediv":
             // Stone 30: dividing into whole numbers —

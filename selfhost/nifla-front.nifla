@@ -159,12 +159,16 @@
 //     point up in two tables of code-point ranges — every
 //     stretch of the table where Swift's own letter and
 //     number tests hold, generated from the toolchain's
-//     Unicode data. One residue stands: a character
-//     standing on more than one code point (a letter and
-//     its accent written apart) has no single point to
-//     look up, so it classifies as neither letter nor
-//     digit, where Swift reads it by its first point; the
-//     residue is recorded in front-examples/BOUNDARY.txt.
+//     Unicode data. One residue stood here until Stone
+//     70: a character standing on more than one code
+//     point (a letter and its accent written apart) had
+//     no single point to look up, so it classified as
+//     neither letter nor digit, where Swift reads it by
+//     its first point. Stone 70 gave the language
+//     `codepoints`, the whole list of a text's points,
+//     and the tests below now look up the first point —
+//     the one Swift reads — so the residue is closed;
+//     its record stands in front-examples/BOUNDARY.txt.
 //     A non-ASCII digit starts a number here as it does
 //     in Swift, and the number is then refused as
 //     unreadable in Swift's own words, the digits the
@@ -222,26 +226,41 @@ make okVal(value) {
 // hands back nothing there and its loops simply stop; the
 // guard is what makes these tests stop the same way.
 //
-// The tests ask the character for its code point — the
-// `codepoint` word (Stone 62) — and look the point up in
-// the range tables below: every stretch of the Unicode
-// table where Swift's letter test (the L* categories) or
-// number test (the N* categories) holds, generated from
-// the toolchain's own Unicode data, so the port classifies
-// exactly the characters Swift classifies. A character
-// standing on more than one code point has no single
-// point to look up — codepoint refuses it — and so
-// classifies as neither letter nor digit; see the header
-// for the residue that leaves against Swift.
+// The tests ask the character for its first code point
+// (see charPoint below — `codepoint` for the common
+// case, `codepoints`, the Stone 70 word, for a character
+// standing on more than one point) and look the point
+// up in the range tables below: every stretch of the
+// Unicode table where Swift's letter test (the L*
+// categories) or number test (the N* categories) holds,
+// generated from the toolchain's own Unicode data, so
+// the port classifies exactly the characters Swift
+// classifies. Until Stone 70 the tests asked the
+// `codepoint` word (Stone 62), which refuses a character
+// standing on more than one point, so such a character —
+// a letter and its accent written apart — classified as
+// neither letter nor digit where Swift reads it by its
+// first point; `codepoints` gives every point, and the
+// first of them is the one Swift reads, so the residue
+// that stood in the header until this stone is closed.
 
-// The character's code point, or -1 when it stands on
-// more than one point (or is the empty text).
+// The character's first code point, or -1 when the text
+// is empty (the end of the program, lexPeek's way of
+// saying so). `codepoint` answers the common case — a
+// character standing on one point — and only a refusal
+// (a character standing on more than one point, or the
+// empty text) falls through to `codepoints`, whose
+// first point is then the answer; the empty text's
+// list is empty, and -1 stands.
 make charPoint(c) {
     let cp = -1
     attempt {
         cp = codepoint(c)
     } if it fails {
-        cp = -1
+        let points = codepoints(c)
+        if length(points) > 0 {
+            cp = points[0]
+        }
     }
     give cp
 }
@@ -3262,6 +3281,9 @@ make chkBuiltinRule(name) {
     if name == "ascharacter" {
         result = chkRule("text", [chkNeed(["number"], "a code point to read a character from")])
     }
+    if name == "codepoints" {
+        result = chkRule("list", [chkNeed(["text"], "some text to read the code points of")])
+    }
     if name == "wholediv" {
         result = chkRule("number", [chkNeed(["number"], "a whole number to divide"), chkNeed(["number"], "a whole number to divide by")])
     }
@@ -3362,6 +3384,9 @@ make chkBuiltinDef(name) {
     }
     if name == "ascharacter" {
         result = { found: true, params: ["point"], example: "ascharacter(945)" }
+    }
+    if name == "codepoints" {
+        result = { found: true, params: ["text"], example: "codepoints(\"α\")" }
     }
     if name == "wholediv" {
         result = { found: true, params: ["first", "second"], example: "wholediv(17, 5)" }
@@ -5879,7 +5904,7 @@ let gBvGuestDoor = bvBuildGuestDoor()
 // in src/Interpreter.swift. The validator needs only
 // membership: a name in this list that it does not
 // know by name is refused with its one long message.
-let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
+let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
 
 // BareValidator.kindPhrase.
 make bvKindPhrase(kind) {

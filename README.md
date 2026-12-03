@@ -6206,6 +6206,117 @@ agrees within the limit; the limit is the script's
 own and stands unchanged, and the gate is recorded
 here as it ran, not as passed.
 
+## Stone 70 — characters whole: `codepoints`
+
+Stone 68 closed the record with one residue standing,
+named plainly and left for a future stone: a name
+written with a character standing on more than one
+code point — a letter and its accent written apart —
+still diverged between the roads. The seed's lexer
+reads such a character by its first point;
+`codepoint` (Stone 62) refuses it outright, having
+no single point to give, so the port classified it
+as neither letter nor digit. This stone is that
+residue closed.
+
+The language gains one word: `codepoints(text)`
+gives the list of the text's code points, in order —
+one number for every point the text stands on.
+`codepoints("α")` is `[945]`; a letter and its
+accent written apart give both of their points;
+empty text gives the empty list. The word takes any
+text at all; its only refusal is a value that is
+not text, spoken in the toolbox's plain words and
+catchable by `attempt`. It stands everywhere the
+Stone 62 pair stands on the hosted roads: the
+seed's checker (a list of numbers, the argument
+needing text), the interpreter, the compiled
+runtime, the web interpreter, and the self-hosted
+interpreter, which delegates to the host word and
+rebuilds the list in its own values; the front's
+checker tables and word lists carry it in the same
+place, immediately after `ascharacter`. On bare
+metal the word does not stand — and says so
+honestly: its answer is a list, and bare metal
+holds no lists, so both bare compilers refuse it
+with the standing words for tools that are not
+part of bare metal, the family `split` and
+`append` already stand in; the front's bare
+validator knows the name and refuses it in the
+same words, and a new barevalid fixture pins the
+wrong-kind refusal. `codepoint`'s own refusals —
+the empty text, the several characters, the one
+character written with several points — stand
+byte for byte as Stones 62–69 left them; this
+stone does not touch a word of them.
+
+The front puts the word to work at once, in the
+place the residue lived: its lexer's `charPoint`
+still asks `codepoint` first — the common case, a
+character standing on one point — and only a
+refusal falls through to `codepoints`, whose
+first point is the answer: the point the seed
+reads the character by. A name written with a
+combining accent now lexes byte for byte as the
+seed lexes it, and a fixture pinning it
+(`front-examples/name-combining.nifla`) stands
+among the ordinary fixtures. BOUNDARY.txt records
+the closing in its narrative and in a Stone 70
+section in Stone 68's closing style; the parsed
+fixture list stands at zero, as it has stood
+since Stone 67, and every live ledger reads
+"boundary 0 noted".
+
+The new fixtures: `examples/codepoints.nifla`
+(the word's smokes and its caught refusal),
+`checker-examples/codepointskind.nifla` (the
+checker stopping a number handed to it),
+`barevalid-examples/invalid-codepoints-kind.nifla`,
+and the front fixture above. The counts that moved
+moved for those files and no other reason:
+examples 61→62, checker examples 47→48, the
+primer's blocks 60→61 (the code-point section
+gains the word's prose and one example), front
+fixtures 104→105, barevalid fixtures 21→22.
+
+The proof is the whole cascade on the final tree:
+run_tests 62/62; the check gate byte-identical
+(examples 62/62, checker 48/48, primer 61/61,
+tutorial 86/86, fixtures 105/105, boundary 0
+noted); the self-hosted suite 62/62; the compiled
+suite 167 passed; the front byte-identical in
+both modes, fixtures 105/105 with no divergent
+entries; the generated sweeps agreeing byte for
+byte (compile 300 programs, 250 numbers, 200
+texts; front 300 numbers, 200 programs, 200 token
+soup; the check sweep matched whole; the bare
+sweeps whole in both pictures and on ARM); the
+bare gates whole (barevalid bvfix 22/22 in both
+pictures, barecompile bcfix 13/13 and bvfix
+22/22, boundary 0 noted in every live ledger);
+the Stone 69 numbers battery whole (53 fixed, 120
+deep, 120 huge, 120 mixed); every bare-machine
+proof green; and the bootstrap re-proved with the
+word inside the language (S0 = S1 = S2 byte for
+byte, 552 fixture runs — 548 at Stone 69; the
+four new runs are the one new front fixture
+standing in the bootstrap's corpus under its
+four compared modes — and the front identical
+in 7 modes). One bench note stands as Stone 69 left it,
+unchanged by this stone: run-compile.sh's
+front-over-itself case exceeds that script's own
+120-second per-run limit on this bench — the front
+finished in 2 minutes 2 seconds by hand and its
+1,683,602 bytes of generated Swift are
+byte-identical to the compile oracle's, stderr
+empty on both sides; no script timeout was
+changed. A first draft of the front's `charPoint`
+asked `codepoints` for every character and the
+same slowness crossed the check gate's limit on
+the front's own source; the finished shape asks
+`codepoint` first, as recorded above, and both
+gates stand as they stood.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

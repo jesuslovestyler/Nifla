@@ -1117,6 +1117,7 @@ const BUILTIN_TOOLS = {
   astext: { params: ['bytes'], example: 'astext(block)' },
   codepoint: { params: ['character'], example: 'codepoint("α")' },
   ascharacter: { params: ['point'], example: 'ascharacter(945)' },
+  codepoints: { params: ['text'], example: 'codepoints("α")' },
   wholediv: { params: ['first', 'second'], example: 'wholediv(17, 5)' },
   leftover: { params: ['first', 'second'], example: 'leftover(17, 5)' },
   rounddown: { params: ['value'], example: 'rounddown(3.5)' },
@@ -1418,6 +1419,7 @@ const BUILTIN_RULES = {
   astext: { result: 'text', needs: [{ kinds: ['bytes'], need: 'a block of bytes to read as text' }] },
   codepoint: { result: 'number', needs: [{ kinds: ['text'], need: 'one character to read the code point of' }] },
   ascharacter: { result: 'text', needs: [{ kinds: ['number'], need: 'a code point to read a character from' }] },
+  codepoints: { result: 'list', needs: [{ kinds: ['text'], need: 'some text to read the code points of' }] },
   wholediv: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to divide' }, { kinds: ['number'], need: 'a whole number to divide by' }] },
   leftover: { result: 'number', needs: [{ kinds: ['number'], need: 'a whole number to divide' }, { kinds: ['number'], need: 'a whole number to divide by' }] },
   rounddown: { result: 'number', needs: [{ kinds: ['number'], need: 'a number to round' }] },
@@ -3694,6 +3696,22 @@ class Interpreter {
           throw new NiflaError(line, "No character stands at the code point " + formatNumber(number) + ". Code points run from 0 to 1114111, and the numbers from 55296 to 57343 never stand alone as characters.");
         }
         return String.fromCodePoint(number);
+      }
+
+      case 'codepoints': {
+        // Stone 70: every code point of a text, in
+        // order — the whole list of points, where
+        // 'codepoint' could give only one. Any text
+        // answers, long or short: a character
+        // written with more than one point (a letter
+        // and its accent standing apart) gives all
+        // of its points, and empty text gives an
+        // empty list. Nothing is refused but a
+        // value that is not text at all.
+        if (typeof args[0] !== 'string') {
+          throw new NiflaError(line, "'codepoints' needs some text to read the code points of, but it was given " + describedOf(args[0]) + '.');
+        }
+        return new NList([...args[0]].map((ch) => ch.codePointAt(0)));
       }
 
       case 'wholediv': {

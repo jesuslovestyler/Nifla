@@ -1,0 +1,8 @@
+[945]
+[65]
+[]
+[84, 121, 108, 101, 114]
+[101, 769]
+[65, 101, 769]
+2
+Caught: 'codepoints' needs some text to read the code points of, but it was given the number 945.

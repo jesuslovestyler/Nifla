@@ -149,6 +149,7 @@ private let builtinRules: [String: BuiltinRule] = [
     "astext": BuiltinRule(result: .text, needs: [([.bytes], "a block of bytes to read as text")]),
     "codepoint": BuiltinRule(result: .number, needs: [([.text], "one character to read the code point of")]),
     "ascharacter": BuiltinRule(result: .text, needs: [([.number], "a code point to read a character from")]),
+    "codepoints": BuiltinRule(result: .list, needs: [([.text], "some text to read the code points of")]),
     "wholediv": BuiltinRule(result: .number, needs: [([.number], "a whole number to divide"), ([.number], "a whole number to divide by")]),
     "leftover": BuiltinRule(result: .number, needs: [([.number], "a whole number to divide"), ([.number], "a whole number to divide by")]),
     "rounddown": BuiltinRule(result: .number, needs: [([.number], "a number to round")]),

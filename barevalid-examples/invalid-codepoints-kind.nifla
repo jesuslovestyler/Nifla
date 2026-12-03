@@ -1,0 +1,3 @@
+// Stone 70 fixture: 'codepoints' handed a number where
+// the text belongs — the road refuses it.
+say codepoints(5)

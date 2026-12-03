@@ -3960,9 +3960,9 @@ make takesText(params) {
 // stones; 'makebytes' and the bytes it makes are mirrored here
 // with Stone 10, one stone after the hosted tools learned them.
 
-let gBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
-let gBuiltinParams = [["value"], ["list", "separator"], ["text", "separator"], ["text", "start", "count"], ["text", "piece"], ["list", "value"], ["path"], ["path"], ["path", "text"], [], ["count"], ["value"], ["code"], ["list", "index"], ["list", "index", "value"], ["list"], ["object"], ["object", "name"], ["text"], ["first", "second"], ["first", "second"], ["first", "second"], ["bytes"], ["character"], ["point"], ["first", "second"], ["first", "second"], ["value"], ["value"], ["value"], ["first", "second"], ["first", "second"]]
-let gBuiltinExamples = ["length(\"Tyler\")", "join(words, \" \")", "split(\"a,b\", \",\")", "part(\"Tyler\", 0, 2)", "find(\"Tyler\", \"y\")", "append(items, 4)", "readfile(\"notes.txt\")", "readbytes(\"notes.txt\")", "writefile(\"notes.txt\", \"Shalom\")", "arguments()", "makebytes(8)", "sayerr(\"Mind the step.\")", "exitwith(1)", "removeat(items, 0)", "insertat(items, 0, 4)", "sorted(items)", "fieldnames(person)", "removefield(person, \"town\")", "asnumber(\"620\")", "bitand(12, 10)", "bitor(12, 10)", "bitxor(12, 10)", "astext(block)", "codepoint(\"α\")", "ascharacter(945)", "wholediv(17, 5)", "leftover(17, 5)", "rounddown(3.5)", "roundup(3.5)", "absolute(-7)", "smallest(3, 7)", "largest(3, 7)"]
+let gBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
+let gBuiltinParams = [["value"], ["list", "separator"], ["text", "separator"], ["text", "start", "count"], ["text", "piece"], ["list", "value"], ["path"], ["path"], ["path", "text"], [], ["count"], ["value"], ["code"], ["list", "index"], ["list", "index", "value"], ["list"], ["object"], ["object", "name"], ["text"], ["first", "second"], ["first", "second"], ["first", "second"], ["bytes"], ["character"], ["point"], ["text"], ["first", "second"], ["first", "second"], ["value"], ["value"], ["value"], ["first", "second"], ["first", "second"]]
+let gBuiltinExamples = ["length(\"Tyler\")", "join(words, \" \")", "split(\"a,b\", \",\")", "part(\"Tyler\", 0, 2)", "find(\"Tyler\", \"y\")", "append(items, 4)", "readfile(\"notes.txt\")", "readbytes(\"notes.txt\")", "writefile(\"notes.txt\", \"Shalom\")", "arguments()", "makebytes(8)", "sayerr(\"Mind the step.\")", "exitwith(1)", "removeat(items, 0)", "insertat(items, 0, 4)", "sorted(items)", "fieldnames(person)", "removefield(person, \"town\")", "asnumber(\"620\")", "bitand(12, 10)", "bitor(12, 10)", "bitxor(12, 10)", "astext(block)", "codepoint(\"α\")", "ascharacter(945)", "codepoints(\"α\")", "wholediv(17, 5)", "leftover(17, 5)", "rounddown(3.5)", "roundup(3.5)", "absolute(-7)", "smallest(3, 7)", "largest(3, 7)"]
 
 make builtinNamesList() {
     give gBuiltinNames
@@ -4217,6 +4217,20 @@ make runBuiltin(name, args, line) {
             give errAt(line, problem)
         }
         give okVal(vText(value))
+    }
+    if name == "codepoints" {
+        if args[0].kind != "text" {
+            give errAt(line, "'codepoints' needs some text to read the code points of, but it was given " + described(args[0]) + ".")
+        }
+        // Stone 70: the host's codepoints reads every
+        // point of the text, in order; the points come
+        // back as this interpreter's numbers, in a list
+        // of this interpreter's values.
+        let out = []
+        for point in codepoints(args[0].text) {
+            append(out, vNumber(point))
+        }
+        give okVal(vList(out))
     }
     if name == "bitand" {
         if args[0].kind != "number" {

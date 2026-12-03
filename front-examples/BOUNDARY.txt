@@ -26,12 +26,18 @@
 # character, an Arabic-Indic digit — agree byte for byte
 # now and stand in front-examples/ as ordinary fixtures.
 #
-# One residue stands, unfixtured because no single fixture
-# pins it: a character standing on more than one code point
-# (a letter and its accent written apart) has no single
-# point to look up, so the port classifies it as neither
-# letter nor digit, where Swift reads it by its first
-# point. A name written with such a character diverges.
+# One residue stood here, unfixtured because no single
+# fixture pinned it: a character standing on more than
+# one code point (a letter and its accent written
+# apart) had no single point to look up, so the port
+# classified it as neither letter nor digit, where
+# Swift reads it by its first point. Stone 70 closed
+# it: the language gained `codepoints`, the whole list
+# of a text's points, and the port's lexer now looks
+# up the first point — the one Swift reads. A name
+# written with such a character agrees byte for byte
+# now, and the fixture that pins it stands in
+# front-examples/ as an ordinary fixture.
 # Every fixture outside this list must match byte for byte.
 
 # The number boundary — CLOSED at Stone 67. The port's
@@ -108,3 +114,32 @@
 # unfixtured, unfixed, and not claimed closed — it
 # stands as this record leaves it, for a future
 # stone if one is ever called to it.
+#
+# The residue closes — Stone 70. The future stone
+# was called. Stone 70 gave the language
+# `codepoints` — the whole list of a text's code
+# points, in order, where `codepoint` gives one —
+# at every hosted door, in the self-hosted
+# interpreter, and in the front's own tables. (On
+# bare metal the word does not stand: its answer
+# is a list, and bare metal holds no lists, so the
+# bare doors refuse it with the other list words,
+# in the standing words for tools that are not
+# part of bare metal.) The front's lexer now asks
+# each character for its points and looks the
+# first of them up in the range tables — the point
+# Swift reads the character by — so a name written
+# with a letter and its accent standing apart is
+# classified exactly as the seed classifies it.
+# The residue is closed: a fixture pinning it — a
+# name written with a combining accent — stands in
+# front-examples/ as an ordinary fixture, agreeing
+# byte for byte.
+#
+# The fixture list stands empty, as it has stood
+# since Stone 67: every fixture in front-examples/
+# must match the seed byte for byte, and every
+# proof reads "boundary 0 noted". Nothing stands
+# recorded above as divergent: both boundaries
+# are closed, and the one residue is closed with
+# them.

@@ -1,0 +1,1 @@
+Line 6: 'codepoints' needs some text to read the code points of, but it was given a number. I caught this before the program ran, so nothing ran.

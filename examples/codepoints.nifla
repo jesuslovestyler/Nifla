@@ -1,0 +1,28 @@
+// Stone 70: 'codepoints' gives every code point
+// of a text, in order — the whole list of points,
+// where 'codepoint' could give only one and so
+// refused any character written with more than
+// one. A letter and its accent written apart give
+// both of their points; empty text gives an empty
+// list; and the points walk back through
+// 'ascharacter' one at a time. A value that is
+// not text is a problem, and 'attempt' can catch
+// it — here the number arrives through a function
+// the checker can't see into, so the runtime's
+// own guard is the one that speaks.
+make anything(x) {
+    give x
+}
+say codepoints("α")
+say codepoints("A")
+say codepoints("")
+say codepoints("Tyler")
+let e = "e" + ascharacter(769)
+say codepoints(e)
+say codepoints("A" + e)
+say length(codepoints("猫🙏"))
+attempt {
+    say codepoints(anything(945))
+} if it fails {
+    say "Caught: " + problem
+}

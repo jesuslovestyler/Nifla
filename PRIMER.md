@@ -794,6 +794,35 @@ stand alone as characters, and they are refused
 too, as is any number outside the table. Each
 refusal is a problem `attempt` can catch.
 
+`codepoints(text)` gives the whole list: every
+code point a text stands on, in order — one
+number for each point, however its characters
+are written:
+
+```nifla
+say codepoints("α")
+say codepoints("")
+say codepoints("Tyler")
+```
+
+```expected
+[945]
+[]
+[84, 121, 108, 101, 114]
+```
+
+A character written with more than one point
+gives all of its points — a letter and its
+accent standing on separate points give two
+numbers, where `codepoint` refuses — and empty
+text gives an empty list. The word takes any
+text at all; its only refusal is a value that
+is not text, and that refusal too is a problem
+`attempt` can catch. On bare metal the word
+does not stand: its answer is a list, and bare
+metal holds no lists, so the bare doors refuse
+it with the other list words.
+
 (Stone 62. Until this stone no word could ask a
 character for its point — the gap the front's
 boundary list records: without it, which
@@ -847,6 +876,20 @@ language as it now stands. The one residue the
 Stone 64 note names stands recorded in that file
 still — unfixtured, unfixed, and not claimed
 closed.)
+
+(Stone 70. `codepoints` joins the pair: the whole
+list of a text's points, where `codepoint` gives
+one. The front puts the word to work at once —
+its lexer now looks up a character's first
+point, the point the seed reads it by — so a
+name written with a letter and its accent
+standing apart reads the same at every door, and
+the residue the Stone 64 and Stone 68 notes name
+is closed; its record in
+`front-examples/BOUNDARY.txt` says so, and a
+fixture — a name written with a combining
+accent — stands in `front-examples/` among the
+ordinary fixtures.)
 
 ```nifla-bare
 say codepoint("α")

@@ -1261,6 +1261,71 @@ Ada
 Ada and Byron
 ```
 
+### `runprogram` — running another program
+
+`runprogram(program, words)` runs another program —
+the sending pair to `arguments`, which receives the
+words a program was run with. The first value names
+the program, as text: a name with no `/` in it is
+looked for in the folders the PATH names, the way a
+shell looks, and a name carrying a `/` is taken as
+the path it says. The second value is the list of
+words to hand it, as text — the same shape
+`arguments()` gives back, so
+`runprogram("echo", arguments())` hands a program
+this program's own words.
+
+What the program writes to its standard output is
+the answer, whole, as text — its ending newline
+included, and read as UTF-8 the way `astext` reads,
+a run of bytes that is not a letter standing as the
+replacement mark. What it writes to its error
+stream is not part of the answer and is let go.
+
+```nifla
+let said = runprogram("echo", ["Shalom", "from", "another", "program"])
+say said
+say length(said)
+attempt {
+    say runprogram("no-such-program", [])
+} if it fails {
+    say "Caught: " + problem
+}
+```
+
+```expected
+Shalom from another program
+
+28
+Caught: I couldn't start the program 'no-such-program'. Check the name and try again.
+```
+
+(The blank line is `echo`'s own ending newline,
+which is part of the answer — `length` counts it
+too, which is why the count is 28 and not 27.)
+
+A program that cannot be started is a problem, as
+you saw caught above; so is a program that runs
+but ends with a number other than 0 —
+`'runprogram' ran 'false', but it ended with 1, not
+0.` — and `attempt` can catch both, the way it
+catches a file that is not there. On bare metal
+the word does not stand: there is no one there to
+start a program, bare metal having no programs but
+the one running, and both bare compilers refuse it
+with the standing words for tools that are not
+part of bare metal yet.
+
+(Stone 71. Until this stone the language had no
+word for starting a process at all: the driver
+halves of its own toolchain — the running of
+swiftc and the assemblers, the scratch folders —
+stood outside the language, in the seed's Swift,
+because there was no word with which a Nifla
+program could ask for them. The word does not move
+those halves by itself; it is the word they were
+waiting for.)
+
 ### `sayerr` — speaking to the error stream
 
 `sayerr` is `say`'s sterner sibling: it prints to the

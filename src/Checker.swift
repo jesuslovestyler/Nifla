@@ -134,6 +134,7 @@ private let builtinRules: [String: BuiltinRule] = [
     "readbytes": BuiltinRule(result: .bytes, needs: [([.text], "the name of a file, as text")]),
     "writefile": BuiltinRule(result: .number, needs: [([.text], "the name of a file, as text"), ([.text], "some text to write")]),
     "arguments": BuiltinRule(result: .list, needs: []),
+    "runprogram": BuiltinRule(result: .text, needs: [([.text], "the name of a program, as text"), ([.list], "a list of words to hand the program")]),
     "makebytes": BuiltinRule(result: .bytes, needs: [([.number], "a number saying how many bytes to make")]),
     "sayerr": BuiltinRule(result: .number, needs: [(nil, "")]),
     "exitwith": BuiltinRule(result: .unknown, needs: [([.number], "a whole number from 0 to 255 to end with")]),

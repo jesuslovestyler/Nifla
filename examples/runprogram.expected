@@ -1,0 +1,8 @@
+Shalom Tyler
+
+7
+By path
+
+Caught: I couldn't start the program 'no-such-program-nifla'. Check the name and try again.
+Caught: 'runprogram' ran 'false', but it ended with 1, not 0.
+Caught: 'runprogram' needs the name of a program, as text, but it was given the number 620.

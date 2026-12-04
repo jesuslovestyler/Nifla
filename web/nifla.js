@@ -24,6 +24,11 @@
 // one, and a block reaching past the desk is refused in
 // plain words naming the limit, before anything runs.
 //
+// Programs: a web page cannot start a program either, so
+// `runprogram` (Stone 71) honestly refuses there with its
+// couldn't-start words; under Node, where this file also
+// runs, the host's child_process does the starting.
+//
 // Files: a web page has no disk, so `readfile`, `writefile`
 // and `readbytes` work on an in-memory paper-store the host
 // page seeds and reads back (see `files` below). A name in
@@ -1102,6 +1107,7 @@ const BUILTIN_TOOLS = {
   readbytes: { params: ['path'], example: 'readbytes("notes.txt")' },
   writefile: { params: ['path', 'text'], example: 'writefile("notes.txt", "Shalom")' },
   arguments: { params: [], example: 'arguments()' },
+  runprogram: { params: ['program', 'words'], example: 'runprogram("echo", ["Shalom"])' },
   makebytes: { params: ['count'], example: 'makebytes(8)' },
   sayerr: { params: ['value'], example: 'sayerr("Mind the step.")' },
   exitwith: { params: ['code'], example: 'exitwith(1)' },
@@ -1404,6 +1410,7 @@ const BUILTIN_RULES = {
   readbytes: { result: 'bytes', needs: [{ kinds: ['text'], need: 'the name of a file, as text' }] },
   writefile: { result: 'number', needs: [{ kinds: ['text'], need: 'the name of a file, as text' }, { kinds: ['text'], need: 'some text to write' }] },
   arguments: { result: 'list', needs: [] },
+  runprogram: { result: 'text', needs: [{ kinds: ['text'], need: 'the name of a program, as text' }, { kinds: ['list'], need: 'a list of words to hand the program' }] },
   makebytes: { result: 'bytes', needs: [{ kinds: ['number'], need: 'a number saying how many bytes to make' }] },
   sayerr: { result: 'number', needs: [{ kinds: null, need: '' }] },
   exitwith: { result: 'unknown', needs: [{ kinds: ['number'], need: 'a whole number from 0 to 255 to end with' }] },
@@ -3813,6 +3820,55 @@ class Interpreter {
 
       case 'arguments': {
         return new NList(this.programArguments.slice());
+      }
+
+      case 'runprogram': {
+        // Stone 71: running another program and
+        // taking what it writes as the answer — the
+        // sending pair to 'arguments'. What the
+        // program writes on its standard output is
+        // the answer, read as UTF-8 the way 'astext'
+        // reads; what it writes on its error stream
+        // is not part of the answer and is let go.
+        // Starting a program is the host's work:
+        // under Node the host hands the word its
+        // child_process, and the program is found
+        // the way a shell finds it. A web page has
+        // no programs to start, and the word
+        // honestly refuses there with the
+        // couldn't-start words — the truth there.
+        if (typeof args[0] !== 'string') {
+          throw new NiflaError(line, "'runprogram' needs the name of a program, as text, but it was given " + describedOf(args[0]) + '.');
+        }
+        if (!(args[1] instanceof NList)) {
+          throw new NiflaError(line, "'runprogram' needs a list of words to hand the program, but it was given " + describedOf(args[1]) + '.');
+        }
+        const words = [];
+        for (const item of args[1].items) {
+          if (typeof item !== 'string') {
+            throw new NiflaError(line, "'runprogram' hands a program its words as text, but the list holds " + describedOf(item) + '.');
+          }
+          words.push(item);
+        }
+        let spawnSync = null;
+        if (typeof require !== 'undefined') {
+          try {
+            spawnSync = require('child_process').spawnSync;
+          } catch (error) {
+            spawnSync = null;
+          }
+        }
+        if (spawnSync === null) {
+          throw new NiflaError(line, "I couldn't start the program '" + args[0] + "'. Check the name and try again.");
+        }
+        const result = spawnSync(args[0], words, { maxBuffer: 67108864 });
+        if (result.error) {
+          throw new NiflaError(line, "I couldn't start the program '" + args[0] + "'. Check the name and try again.");
+        }
+        if (result.status !== 0) {
+          throw new NiflaError(line, "'runprogram' ran '" + args[0] + "', but it ended with " + result.status + ', not 0.');
+        }
+        return utf8Decode(result.stdout);
       }
 
       case 'sayerr': {

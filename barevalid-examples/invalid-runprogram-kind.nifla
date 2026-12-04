@@ -1,0 +1,3 @@
+// Stone 71 fixture: 'runprogram' handed a number where
+// the program's name belongs — the road refuses it.
+say runprogram(5, ["Shalom"])

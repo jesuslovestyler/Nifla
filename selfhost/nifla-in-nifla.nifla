@@ -3960,9 +3960,9 @@ make takesText(params) {
 // stones; 'makebytes' and the bytes it makes are mirrored here
 // with Stone 10, one stone after the hosted tools learned them.
 
-let gBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
-let gBuiltinParams = [["value"], ["list", "separator"], ["text", "separator"], ["text", "start", "count"], ["text", "piece"], ["list", "value"], ["path"], ["path"], ["path", "text"], [], ["count"], ["value"], ["code"], ["list", "index"], ["list", "index", "value"], ["list"], ["object"], ["object", "name"], ["text"], ["first", "second"], ["first", "second"], ["first", "second"], ["bytes"], ["character"], ["point"], ["text"], ["first", "second"], ["first", "second"], ["value"], ["value"], ["value"], ["first", "second"], ["first", "second"]]
-let gBuiltinExamples = ["length(\"Tyler\")", "join(words, \" \")", "split(\"a,b\", \",\")", "part(\"Tyler\", 0, 2)", "find(\"Tyler\", \"y\")", "append(items, 4)", "readfile(\"notes.txt\")", "readbytes(\"notes.txt\")", "writefile(\"notes.txt\", \"Shalom\")", "arguments()", "makebytes(8)", "sayerr(\"Mind the step.\")", "exitwith(1)", "removeat(items, 0)", "insertat(items, 0, 4)", "sorted(items)", "fieldnames(person)", "removefield(person, \"town\")", "asnumber(\"620\")", "bitand(12, 10)", "bitor(12, 10)", "bitxor(12, 10)", "astext(block)", "codepoint(\"α\")", "ascharacter(945)", "codepoints(\"α\")", "wholediv(17, 5)", "leftover(17, 5)", "rounddown(3.5)", "roundup(3.5)", "absolute(-7)", "smallest(3, 7)", "largest(3, 7)"]
+let gBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "runprogram", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
+let gBuiltinParams = [["value"], ["list", "separator"], ["text", "separator"], ["text", "start", "count"], ["text", "piece"], ["list", "value"], ["path"], ["path"], ["path", "text"], [], ["program", "words"], ["count"], ["value"], ["code"], ["list", "index"], ["list", "index", "value"], ["list"], ["object"], ["object", "name"], ["text"], ["first", "second"], ["first", "second"], ["first", "second"], ["bytes"], ["character"], ["point"], ["text"], ["first", "second"], ["first", "second"], ["value"], ["value"], ["value"], ["first", "second"], ["first", "second"]]
+let gBuiltinExamples = ["length(\"Tyler\")", "join(words, \" \")", "split(\"a,b\", \",\")", "part(\"Tyler\", 0, 2)", "find(\"Tyler\", \"y\")", "append(items, 4)", "readfile(\"notes.txt\")", "readbytes(\"notes.txt\")", "writefile(\"notes.txt\", \"Shalom\")", "arguments()", "runprogram(\"echo\", [\"Shalom\"])", "makebytes(8)", "sayerr(\"Mind the step.\")", "exitwith(1)", "removeat(items, 0)", "insertat(items, 0, 4)", "sorted(items)", "fieldnames(person)", "removefield(person, \"town\")", "asnumber(\"620\")", "bitand(12, 10)", "bitor(12, 10)", "bitxor(12, 10)", "astext(block)", "codepoint(\"α\")", "ascharacter(945)", "codepoints(\"α\")", "wholediv(17, 5)", "leftover(17, 5)", "rounddown(3.5)", "roundup(3.5)", "absolute(-7)", "smallest(3, 7)", "largest(3, 7)"]
 
 make builtinNamesList() {
     give gBuiltinNames
@@ -4395,6 +4395,34 @@ make runBuiltin(name, args, line) {
             append(out, vText(a))
         }
         give okVal(vList(out))
+    }
+    if name == "runprogram" {
+        if args[0].kind != "text" {
+            give errAt(line, "'runprogram' needs the name of a program, as text, but it was given " + described(args[0]) + ".")
+        }
+        if args[1].kind != "list" {
+            give errAt(line, "'runprogram' needs a list of words to hand the program, but it was given " + described(args[1]) + ".")
+        }
+        // Stone 71: the words are gathered into a plain
+        // list of texts — the host's own shape — each
+        // one checked on the way, in the host's words;
+        // then the host's runprogram does the starting,
+        // and its failure is caught and re-said with
+        // this program's line, as readfile's is above.
+        let words = []
+        for item in args[1].items {
+            if item.kind != "text" {
+                give errAt(line, "'runprogram' hands a program its words as text, but the list holds " + described(item) + ".")
+            }
+            append(words, item.text)
+        }
+        let output = ""
+        attempt {
+            output = runprogram(args[0].text, words)
+        } if it fails {
+            give errAt(line, problem)
+        }
+        give okVal(vText(output))
     }
     if name == "makebytes" {
         if args[0].kind != "number" {

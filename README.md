@@ -6317,6 +6317,143 @@ the front's own source; the finished shape asks
 `codepoint` first, as recorded above, and both
 gates stand as they stood.
 
+## Stone 71 — a word for starting a process: `runprogram`
+
+The language's driver halves and finders stood
+unported for one plain reason, recorded since the
+self-hosting stones: the language had no word for
+starting a process. This stone is that word.
+
+`runprogram(program, words)` runs a program and
+gives back text: everything the program writes to
+its standard output, whole, ending newline and
+all, read as UTF-8 — a run of bytes that is not a
+letter stands in the text as the replacement mark,
+the reading `astext` already keeps. The program's
+name is text: a name with no `/` in it is looked
+for in the folders named by the PATH, the way a
+shell looks; a name carrying a `/` is taken as
+the path it says. The words are a list of text
+handed to the program in order — the same shape
+`arguments()` hands back, so the two words are a
+pair: `arguments` receives words, `runprogram`
+sends them — and the word stands immediately
+after `arguments` in every table, the process
+family together: `readfile`, `readbytes`,
+`writefile`, `arguments`, `runprogram`. What the
+program writes to its error stream is not part of
+the answer and is let go. No size cap: the answer
+is text, and its sibling `readfile` keeps no cap
+either.
+
+Every failure is a plain refusal, catchable by
+`attempt`, in the same words on every road: the
+program value not text; the words value not a
+list; a word in the list not text; the program
+cannot be started ("I couldn't start the program
+'…'. Check the name and try again."); the program
+ran but ended with a number other than 0. The
+checker speaks first when it can prove a wrong
+kind — the result is text, the name needing text
+and the words needing a list — so a proven wrong
+kind is refused before anything runs.
+
+The word stands on the hosted roads only, and in
+every mirror of them: the seed's checker and
+interpreter, the compiled programs' runtime (the
+compiler road, since niflac's programs speak
+through that runtime), the web interpreter —
+under Node the corpus runner's child process does
+the starting, and in a browser there is no
+program to start, so the word honestly meets its
+couldn't-start refusal there — the self-host
+front's checker tables, tool definition and bare
+validator's name list, and the self-hosted
+interpreter, which keeps its own kind guards in
+the same words and delegates the starting to the
+host's `runprogram` inside `attempt`, the failure
+re-said with the interpreted program's own line,
+exactly `readfile`'s pattern. On bare metal the
+word does not stand, and no file pretends
+otherwise: there is no one there to start a
+program — bare metal has no programs but the one
+running. Its name stands in the bare roads' tool
+lists, so both bare compilers and the front's
+bare validator refuse it with the standing words
+for tools that are not part of bare metal yet,
+exactly the road `codepoints` travelled at Stone
+70, and a barevalid fixture pins it.
+
+The new fixtures: `examples/runprogram.nifla`
+(the word at work — a successful run of `echo`,
+the ending newline honestly counted, and both
+failure refusals caught by `attempt`),
+`checker-examples/runprogramkind.nifla` (the
+checker stopping a number handed where the
+program's name belongs), and
+`barevalid-examples/invalid-runprogram-kind.nifla`.
+The PRIMER gains a section, "`runprogram` —
+running another program", after the `arguments`
+section, its pair. The counts that moved moved
+for those files and no other reason: examples
+62→63, checker examples 48→49, the primer's
+blocks 61→62, barevalid fixtures 22→23; the
+front fixtures stand at 105, as they stood.
+
+The proof is the whole cascade on the final
+tree: run_tests 63 passed, 0 failed; the check
+gate byte-identical (examples 63/63, checker
+49/49, primer 62/62, tutorial 86/86, fixtures
+105/105, boundary 0 noted); the self-hosted
+suite 63/63; the compiled suite 170 passed; the
+web corpus whole; the front byte-identical in
+both modes, fixtures 105/105 with no divergent
+entries; the generated sweeps agreeing byte for
+byte (compile 300 programs, 250 numbers, 200
+texts; front 300 numbers, 200 programs, 200
+token soup; the check sweep matched whole — 300
+verdicts, 200 door soup in each mode, 250
+numbers; the bare sweeps whole in both pictures
+and on ARM, cards 120/120); the bare gates whole
+(barevalid bvfix 23/23 in both pictures,
+barecompile bcfix 13/13 and bvfix 23/23 with
+card 7/7, barecompile-arm bcarmfix 10/10 and
+bvfix 23/23, boundary 0 verified divergent in
+both barecompile ledgers); the Stone 69 numbers
+battery whole (53 fixed, 120 deep, 120 huge, 120
+mixed); every bare-machine proof green; and the
+bootstrap re-proved with the word inside the
+language — S0 = S1 = S2 byte for byte, 552
+fixture runs (as at Stone 70; this stone adds no
+front fixture, so the count stands), the front's
+own source identical in every mode (the bare
+modes' refusals the standing expected result),
+the Stone 65 code-point step passing.
+
+Bench notes, plainly. run-barecompile.sh and
+the two barecompile sweep scripts had lost their
+execute bits on this bench; they were run
+through bash, their bits untouched, and passed
+whole. run-compile.sh's front-over-itself case
+exceeds that script's own 120-second per-run
+limit, as Stones 69 and 70 recorded: oracle exit
+0, front exit 124, every other case in the gate
+agreeing (compile ledger: examples 63/63,
+checker 49/49, fixtures 105/105, selfhost 1/2,
+boundary 0 noted). Run by hand with room, that
+single comparison agrees whole: the front
+finished in 2 minutes 7 seconds and its
+1,684,762 bytes of generated Swift are
+byte-identical to the compile oracle's, stderr
+empty on both sides; no script timeout was
+changed. And the bootstrap's first run of this
+stone's cascade was cut short from outside the
+script (a SIGTERM at about 22 minutes, midway
+through the front-source mode comparisons, with
+the generations already compared on the 552
+fixture runs); it was run again whole and passed
+whole in about 34 minutes.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull

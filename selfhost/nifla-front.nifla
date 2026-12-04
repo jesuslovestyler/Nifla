@@ -3236,6 +3236,9 @@ make chkBuiltinRule(name) {
     if name == "arguments" {
         result = chkRule("list", [])
     }
+    if name == "runprogram" {
+        result = chkRule("text", [chkNeed(["text"], "the name of a program, as text"), chkNeed(["list"], "a list of words to hand the program")])
+    }
     if name == "makebytes" {
         result = chkRule("bytes", [chkNeed(["number"], "a number saying how many bytes to make")])
     }
@@ -3339,6 +3342,9 @@ make chkBuiltinDef(name) {
     }
     if name == "arguments" {
         result = { found: true, params: [], example: "arguments()" }
+    }
+    if name == "runprogram" {
+        result = { found: true, params: ["program", "words"], example: "runprogram(\"echo\", [\"Shalom\"])" }
     }
     if name == "makebytes" {
         result = { found: true, params: ["count"], example: "makebytes(8)" }
@@ -5904,7 +5910,7 @@ let gBvGuestDoor = bvBuildGuestDoor()
 // in src/Interpreter.swift. The validator needs only
 // membership: a name in this list that it does not
 // know by name is refused with its one long message.
-let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
+let gBvBuiltinNames = ["length", "join", "split", "part", "find", "append", "readfile", "readbytes", "writefile", "arguments", "runprogram", "makebytes", "sayerr", "exitwith", "removeat", "insertat", "sorted", "fieldnames", "removefield", "asnumber", "bitand", "bitor", "bitxor", "astext", "codepoint", "ascharacter", "codepoints", "wholediv", "leftover", "rounddown", "roundup", "absolute", "smallest", "largest"]
 
 // BareValidator.kindPhrase.
 make bvKindPhrase(kind) {

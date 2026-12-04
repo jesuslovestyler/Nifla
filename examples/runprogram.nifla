@@ -1,0 +1,36 @@
+// Stone 71: 'runprogram' runs another program and
+// gives back what the program writes — the sending
+// pair to 'arguments', which receives the words a
+// program was run with. The words are handed over
+// as a list of text, the shape 'arguments' gives
+// back. What the program writes is the answer
+// whole, its ending newline included, so 'say'
+// leaves a blank line after it and 'length' counts
+// the newline. A program that is not there, and a
+// program that ends with a number other than 0,
+// are problems, and 'attempt' can catch them both —
+// and so is a value of the wrong kind, which here
+// arrives through a function the checker can't see
+// into, so the runtime's own guard is the one that
+// speaks.
+make anything(x) {
+    give x
+}
+say runprogram("echo", ["Shalom", "Tyler"])
+say length(runprogram("echo", ["Shalom"]))
+say runprogram("/bin/echo", ["By", "path"])
+attempt {
+    say runprogram("no-such-program-nifla", [])
+} if it fails {
+    say "Caught: " + problem
+}
+attempt {
+    say runprogram("false", [])
+} if it fails {
+    say "Caught: " + problem
+}
+attempt {
+    say runprogram(anything(620), [])
+} if it fails {
+    say "Caught: " + problem
+}

@@ -1,0 +1,6 @@
+// A checker example: 'runprogram' runs a program
+// named by some text — and this hands it a
+// number, plain to see from the 'let' line. The
+// checker stops it first.
+let program = 620
+say runprogram(program, [])

@@ -319,6 +319,7 @@ let builtinTools: [String: BuiltinDef] = [
     "readbytes": BuiltinDef(params: ["path"], example: "readbytes(\"notes.txt\")"),
     "writefile": BuiltinDef(params: ["path", "text"], example: "writefile(\"notes.txt\", \"Shalom\")"),
     "arguments": BuiltinDef(params: [], example: "arguments()"),
+    "runprogram": BuiltinDef(params: ["program", "words"], example: "runprogram(\"echo\", [\"Shalom\"])"),
     "makebytes": BuiltinDef(params: ["count"], example: "makebytes(8)"),
     "sayerr": BuiltinDef(params: ["value"], example: "sayerr(\"Mind the step.\")"),
     "exitwith": BuiltinDef(params: ["code"], example: "exitwith(1)"),
@@ -1413,6 +1414,74 @@ final class Interpreter {
 
         case "arguments":
             return .list(NiflaList(items: programArguments.map { Value.text($0) }))
+
+        case "runprogram":
+            // Stone 71: running another program and
+            // taking what it writes as the answer — the
+            // sending pair to 'arguments', which receives
+            // the words a program was run with. The
+            // program is found the way a shell finds it:
+            // a name carrying a '/' is the path it says;
+            // a plain name is looked for in the folders
+            // the PATH names, in order. What the program
+            // writes on its standard output is the answer,
+            // read as UTF-8 — a run of bytes that is not
+            // a letter stands as the replacement mark, the
+            // reading 'astext' keeps. What it writes on
+            // its error stream is not part of the answer
+            // and is let go. A program that cannot be
+            // started, and a program that ends with a
+            // number other than 0, are plain refusals,
+            // and 'attempt' can catch them both.
+            guard case .text(let program) = args[0] else {
+                throw NiflaError(line: line, message: "'runprogram' needs the name of a program, as text, but it was given \(args[0].described).")
+            }
+            guard case .list(let list) = args[1] else {
+                throw NiflaError(line: line, message: "'runprogram' needs a list of words to hand the program, but it was given \(args[1].described).")
+            }
+            var words: [String] = []
+            for item in list.items {
+                guard case .text(let word) = item else {
+                    throw NiflaError(line: line, message: "'runprogram' hands a program its words as text, but the list holds \(item.described).")
+                }
+                words.append(word)
+            }
+            var path = program
+            if !program.contains("/") {
+                path = ""
+                let folders = ProcessInfo.processInfo.environment["PATH"] ?? ""
+                for folder in folders.split(separator: ":", omittingEmptySubsequences: false) {
+                    let candidate = folder.isEmpty ? program : "\(folder)/\(program)"
+                    if FileManager.default.isExecutableFile(atPath: candidate) {
+                        path = candidate
+                        break
+                    }
+                }
+            }
+            guard !path.isEmpty, FileManager.default.isExecutableFile(atPath: path) else {
+                throw NiflaError(line: line, message: "I couldn't start the program '\(program)'. Check the name and try again.")
+            }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: path)
+            process.arguments = words
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = FileHandle.nullDevice
+            do {
+                try process.run()
+            } catch {
+                throw NiflaError(line: line, message: "I couldn't start the program '\(program)'. Check the name and try again.")
+            }
+            // The output is read to its end before the
+            // wait: a program that writes more than a
+            // pipe can hold would otherwise stop against
+            // the full pipe and never finish.
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                throw NiflaError(line: line, message: "'runprogram' ran '\(program)', but it ended with \(process.terminationStatus), not 0.")
+            }
+            return .text(String(decoding: data, as: UTF8.self))
 
         case "sayerr":
             // A program's second voice (Stone 10): the value's

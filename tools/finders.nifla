@@ -1,0 +1,212 @@
+// finders, written in Nifla (Stone 72) — the driver's
+// tool-finding helpers come home: findAssembler from
+// src/Compiler.swift and findLLVMTool from
+// src/BareCompilerARM.swift, ported step for step.
+//
+//     finders assembler     answers where cc is found
+//     finders llvm <name>   answers where an LLVM tool
+//                           (clang, ld.lld) is found
+//
+// The answer is one line: the path found, or the words
+// "not found". Any other call is a usage line on the
+// error channel and exit 2.
+//
+// Nifla has no word for the environment, so every
+// probe goes through runprogram (Stone 71), always by
+// absolute path, so the PATH being searched can never
+// bend the probe itself:
+//
+//   - the environment is read by /usr/bin/printenv:
+//     it prints the value and one ending newline when
+//     the variable is set (an empty value prints just
+//     the newline), and ends with 1 when it is not
+//     set at all — a refusal attempt catches, so
+//     "unset" and "set but empty" stay distinct,
+//     exactly as the Swift dictionary keeps them.
+//   - a file is tested for being executable by
+//     /usr/bin/test -x, whose quiet success or
+//     refusal is isExecutableFile's answer.
+//   - the one fallback the Swift code makes — the
+//     account's home folder when HOME is unset — is
+//     read the way the system itself reads it:
+//     /usr/bin/whoami for the name, then the matching
+//     line of /etc/passwd, whose sixth field is the
+//     home the passwd file records.
+
+// Reads one environment variable. Gives an object:
+// {found: true, value: <text>} when the variable is
+// set (value may be empty), {found: false, value: ""}
+// when it is not set at all.
+make readenv(name) {
+    let out = ""
+    let isset = true
+    attempt {
+        out = runprogram("/usr/bin/printenv", [name])
+    } if it fails {
+        isset = false
+    }
+    if isset == false {
+        give {found: false, value: ""}
+    }
+    if length(out) > 0 {
+        if part(out, length(out) - 1, 1) == "\n" {
+            out = part(out, 0, length(out) - 1)
+        }
+    }
+    give {found: true, value: out}
+}
+
+// Is this path an executable file? test -x answers
+// quietly: success when it is, a refusal when it is
+// not (or is not there at all).
+make isexec(path) {
+    let ok = true
+    attempt {
+        let ignored = runprogram("/usr/bin/test", ["-x", path])
+    } if it fails {
+        ok = false
+    }
+    give ok
+}
+
+// The PATH, as a list of folders. Swift's split drops
+// empty pieces (a leading, trailing or doubled ":"),
+// and so does this; an unset or empty PATH gives an
+// empty list either way, which is all the searches
+// can tell apart.
+make pathfolders() {
+    let p = readenv("PATH")
+    if p.found == false {
+        give []
+    }
+    let folders = []
+    for piece in split(p.value, ":") {
+        if piece != "" {
+            folders = append(folders, piece)
+        }
+    }
+    give folders
+}
+
+// The account's home folder from the passwd file —
+// the fallback findLLVMTool makes when HOME is unset.
+make passwdhome() {
+    let user = ""
+    attempt {
+        user = runprogram("/usr/bin/whoami", [])
+    } if it fails {
+        user = ""
+    }
+    if length(user) > 0 {
+        if part(user, length(user) - 1, 1) == "\n" {
+            user = part(user, 0, length(user) - 1)
+        }
+    }
+    if user == "" {
+        give ""
+    }
+    let passwd = ""
+    let read = true
+    attempt {
+        passwd = readfile("/etc/passwd")
+    } if it fails {
+        read = false
+    }
+    if read == false {
+        give ""
+    }
+    for line in split(passwd, "\n") {
+        let fields = split(line, ":")
+        if length(fields) >= 6 {
+            if fields[0] == user {
+                give fields[5]
+            }
+        }
+    }
+    give ""
+}
+
+// findAssembler (src/Compiler.swift): a CC the
+// environment names, non-empty, is given back as it
+// stands — never tested. Otherwise the first
+// executable cc on the PATH. Otherwise nothing.
+// There is no well-known place to fall back to.
+make findassembler() {
+    let cc = readenv("CC")
+    if cc.found {
+        if cc.value != "" {
+            give cc.value
+        }
+    }
+    for folder in pathfolders() {
+        let candidate = folder + "/cc"
+        if isexec(candidate) {
+            give candidate
+        }
+    }
+    give nothing
+}
+
+// findLLVMTool (src/BareCompilerARM.swift): the
+// bench's own toolchain trees first (harness-039,
+// then harness-038, then qemu-root, all under the
+// home folder), then /usr/bin and /usr/local/bin,
+// then the PATH, folder by folder. The first
+// executable candidate is the answer; else nothing.
+make findllvm(name) {
+    let h = readenv("HOME")
+    let home = ""
+    if h.found {
+        home = h.value
+    } else {
+        home = passwdhome()
+    }
+    let candidates = [
+        home + "/workspace/turtle-browser/harness-039/toolchain/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin/" + name,
+        home + "/workspace/turtle-browser/harness-038/toolchain/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin/" + name,
+        home + "/qemu-root/usr/bin/" + name,
+        "/usr/bin/" + name,
+        "/usr/local/bin/" + name
+    ]
+    for folder in pathfolders() {
+        candidates = append(candidates, folder + "/" + name)
+    }
+    for candidate in candidates {
+        if isexec(candidate) {
+            give candidate
+        }
+    }
+    give nothing
+}
+
+// ---------- the asking ----------
+
+let args = arguments()
+let answer = nothing
+let asked = true
+if length(args) == 1 {
+    if args[0] == "assembler" {
+        answer = findassembler()
+    } else {
+        asked = false
+    }
+} else {
+    if length(args) == 2 {
+        if args[0] == "llvm" {
+            answer = findllvm(args[1])
+        } else {
+            asked = false
+        }
+    } else {
+        asked = false
+    }
+}
+if asked == false {
+    sayerr("Usage: finders assembler | finders llvm <name>")
+    exitwith(2)
+}
+if answer == nothing {
+    say "not found"
+} else {
+    say answer
+}

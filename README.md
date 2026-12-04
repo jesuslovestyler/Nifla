@@ -6454,6 +6454,132 @@ the generations already compared on the 552
 fixture runs); it was run again whole and passed
 whole in about 34 minutes.
 
+## Stone 72 — the finders come home
+
+The driver's tool-finding helpers were the
+recorded remainder of the driver halves: they
+read the process environment and test files for
+executability, "neither of which the language
+can express", as the bare oracle's header put
+it. Stone 71's `runprogram` retired the second
+half of that sentence, and printenv's honest
+refusal retires the first. This stone ports the
+finders themselves.
+
+`tools/finders.nifla` — Nifla-written tooling,
+in the home `tools/feathercheck.nifla`
+established — answers the two questions the
+driver asks, step for step with the Swift:
+
+- `finders assembler` is `findAssembler()`
+  (src/Compiler.swift): a `CC` the environment
+  names, set and non-empty, is given back
+  verbatim, never tested; otherwise the first
+  executable `cc` on the PATH, folder by folder;
+  otherwise "not found". There is no well-known
+  place to fall back to, and the port invents
+  none.
+- `finders llvm <name>` is `findLLVMTool(name)`
+  (src/BareCompilerARM.swift): the bench's own
+  toolchain trees first — harness-039, then
+  harness-038, then qemu-root, all under the
+  home folder — then `/usr/bin` and
+  `/usr/local/bin`, then the PATH. The first
+  executable candidate is the answer.
+
+Every probe goes through `runprogram`, always
+by absolute path, so the PATH being searched
+can never bend the probe itself: the
+environment is read by `/usr/bin/printenv`
+(whose end-with-1 refusal for an unset name is
+exactly the distinction Swift's dictionary
+keeps between unset and set-but-empty), a
+file's executability by `/usr/bin/test -x`
+inside `attempt`, and the one fallback the
+Swift makes — the account's home when `HOME`
+is unset — by `/usr/bin/whoami` and the
+matching line of `/etc/passwd`, the home the
+system itself records. The Swift originals
+stay untouched, as the oracle.
+
+Standing proof: `run-finders.sh` — it builds
+an oracle from the untouched sources (the
+oracle fragment, `tools/finders-oracle.swift`,
+is appended to a scratch copy of
+BareCompilerARM.swift, whose first bytes are
+verified against the original, because
+`findLLVMTool` is private to its file), builds
+the port with niflac, and runs both over 23
+controlled environments — fresh scratch worlds
+of stub executables, plain files, empty folders
+and fabricated toolchain trees, each run under
+`env -i` with exactly that case's HOME, PATH
+and CC — comparing the spoken answer byte for
+byte and the exit codes: 23/23 agree. No case
+depends on this bench's real tools; the LLVM
+cases use a stub name so the real `/usr/bin`
+can never leak in.
+
+The proof is the whole cascade on the final
+tree: run_tests 63 passed, 0 failed; the check
+gate byte-identical (examples 63/63, checker
+49/49, primer 62/62, tutorial 86/86, fixtures
+105/105, boundary 0 noted); the self-hosted
+suite 63/63; the compiled suite 170 passed;
+the web corpus whole; the front byte-identical
+in both modes; the generated sweeps agreeing
+byte for byte (compile 300 programs, 250
+numbers, 200 texts; front 300 numbers, 200
+programs, 200 token soup; the check sweep
+matched whole — 300 verdicts, 200 door soup in
+each mode, 250 numbers; the bare sweeps whole
+in both pictures and on ARM, cards 120/120);
+the bare gates whole (barevalid bvfix 23/23 in
+both pictures, barecompile bcfix 13/13 and
+bvfix 23/23 with card 7/7, barecompile-arm
+bcarmfix 10/10 and bvfix 23/23, boundary 0
+verified divergent in both barecompile
+ledgers); the Stone 69 numbers battery whole
+(53 fixed, 120 deep, 120 huge, 120 mixed);
+every bare-machine proof green; the new
+finders gate 23/23; and the bootstrap
+re-proved — S0 = S1 = S2 byte for byte, 552
+fixture runs (as at Stone 71; this stone adds
+no front fixture, so the count stands), the
+front's own source identical in every mode,
+the Stone 65 code-point step passing.
+
+Bench notes, plainly. run-compile.sh's
+front-over-itself case exceeds that script's
+own 120-second per-run limit, as Stones 69–71
+recorded: oracle exit 0, front exit 124, every
+other case in the gate agreeing (compile
+ledger: examples 63/63, checker 49/49,
+fixtures 105/105, selfhost 1/2, boundary 0
+noted). Run by hand with room, that single
+comparison agrees whole: the front finished in
+2 minutes 3 seconds and its 1,684,762 bytes of
+generated Swift are byte-identical to the
+compile oracle's, stderr empty on both sides;
+no script timeout was changed. The cascade's
+first batch was cut short from outside the
+script (a SIGTERM after five gates, all
+passing); the remaining gates were run in
+smaller batches and every one passed. The
+PRIMER is unchanged: this stone adds no word
+to the language — it spends one.
+
+Left open, recorded plainly: `findTool(_:)`
+(the bare build's `ld`/`objcopy`, at fixed
+absolute candidate lists a controlled battery
+cannot vary without writing to system
+folders), `findSwiftc()` and `findRuntime()`
+stand unported in the driver, as they stood;
+and the port's passwd-home fallback is proved
+walked-and-missed, not hit — a hit would need
+a stub tree under this bench's root home,
+outside the gate's scratch world.
+
 ## License
 
 Public domain, under the Unlicense — see `LICENSE`. Everything Cardnull
